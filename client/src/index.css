@@ -6,5 +6,6 @@ html,
 body, 
 #root {
     max-width: 100%;
-    overflow-x: hidden;
+    /* clip (not hidden) so position: sticky keeps working for scroll-driven sections */
+    overflow-x: clip;
 }

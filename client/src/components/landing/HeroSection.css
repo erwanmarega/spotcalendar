@@ -1,0 +1,286 @@
+.hero__runway {
+  --runway: 220vh;
+}
+
+/* Sub-range progress values, all derived from --p written by useScrollProgress. */
+.hero__stage {
+  --c: clamp(0, var(--p, 0) / 0.4, 1); /* copy fade-out */
+  --e: clamp(0, var(--p, 0) / 0.55, 1); /* image expansion */
+  --m: clamp(0, (var(--p, 0) - 0.45) / 0.55, 1); /* mockup entrance */
+  background: var(--bg);
+}
+
+/* Copy layer */
+.hero__copy {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: calc(var(--header-h) + 4vh) var(--gutter) 0;
+  opacity: calc(1 - var(--c));
+  transform: translateY(calc(-10vh * var(--c)));
+  will-change: transform, opacity;
+}
+.hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+.hero__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 4px rgba(29, 185, 84, 0.18);
+}
+.hero__title {
+  margin: 0;
+  font-size: clamp(34px, 5.2vw, 76px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  max-width: 14em;
+}
+.hero__sub {
+  max-width: 560px;
+  margin: 24px 0 28px;
+  font-size: 17.5px;
+  line-height: 1.55;
+  color: var(--ink-s);
+}
+
+/* Image layer: rounded card peeking at ~64vh, expands to full bleed. */
+.hero__media {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  clip-path: inset(
+    calc(var(--card-top, 64%) * (1 - var(--e))) calc(4vw * (1 - var(--e))) 0 calc(4vw * (1 - var(--e)))
+      round calc(var(--radius-xl) * (1 - var(--e)))
+  );
+  will-change: clip-path;
+}
+.hero__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(calc(1.12 - 0.12 * var(--e)));
+  will-change: transform;
+}
+.hero__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 30%, rgba(12, 11, 10, 0.75));
+  opacity: var(--e);
+}
+
+/* Mockup layer */
+.hero__mock {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  z-index: 2;
+  width: min(920px, 90vw);
+  opacity: var(--m);
+  transform: translate(-50%, -50%) translateY(calc(70vh * (1 - var(--m))))
+    scale(calc(0.94 + 0.06 * var(--m)));
+  will-change: transform, opacity;
+}
+.hero__app {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 20px;
+  padding: 24px;
+  background: var(--surf);
+  border: 1px solid var(--hair2);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.7);
+  text-align: left;
+}
+.hero__mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hero__feat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, rgba(240, 194, 148, 0.18), var(--surf2));
+}
+.hero__feat-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-s);
+}
+.hero__peach-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--peach);
+}
+.hero__cover-lg {
+  width: 112px;
+  height: 112px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.hero__feat-title {
+  font-family: var(--font-serif);
+  font-size: 34px;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.hero__feat-meta {
+  margin-top: -6px;
+  font-size: 14px;
+  color: var(--ink-m);
+}
+.hero__pill {
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hero__week {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.hero__week-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 2px 6px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.hero__week-head .sc-serif {
+  color: var(--ink-m);
+  font-size: 16px;
+}
+.hero__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  background: var(--surf2);
+  border: 1px solid var(--hair2);
+  border-radius: var(--radius-md);
+}
+.hero__cover-sm {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.hero__row-text {
+  flex: 1;
+  min-width: 0;
+}
+.hero__row-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.hero__row-meta {
+  font-size: 12.5px;
+  color: var(--ink-m);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hero__badge {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  border: 1px solid transparent;
+}
+.hero__badge--today {
+  color: var(--green);
+  border-color: rgba(29, 185, 84, 0.4);
+  background: rgba(29, 185, 84, 0.08);
+}
+.hero__badge--soon {
+  color: var(--peach);
+  border-color: rgba(240, 194, 148, 0.3);
+}
+
+@media (max-width: 760px) {
+  .hero__runway {
+    --runway: 160vh;
+  }
+  .hero__app {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+  .hero__week {
+    display: none;
+  }
+  .hero__sub {
+    font-size: 16px;
+  }
+}
+
+/* Static layout: copy, then image card, mockup overlapping its lower part. */
+@media (prefers-reduced-motion: reduce) {
+  .hero__stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 48px;
+  }
+  .hero__copy {
+    position: relative;
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+  .hero__media {
+    position: relative;
+    inset: auto;
+    width: calc(100% - 2 * var(--gutter));
+    max-width: var(--container);
+    margin-top: 40px;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-xl);
+    clip-path: none;
+  }
+  .hero__img {
+    transform: none;
+  }
+  .hero__shade {
+    opacity: 1;
+  }
+  .hero__mock {
+    position: relative;
+    left: auto;
+    top: auto;
+    margin-top: -12%;
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+}
+
+/* Faded-out copy must not intercept clicks meant for the layers below. */
+.hero__copy.is-past {
+  pointer-events: none;
+}
