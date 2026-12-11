@@ -26,7 +26,7 @@ const SyncSection = () => {
       aria-labelledby="sync-title"
       style={{ scrollMarginTop: "var(--header-h)" }}
     >
-      <div ref={ref} className="sc-runway sc-sync" style={{ "--runway": "260vh" }}>
+      <div ref={ref} className="sc-runway sc-sync">
         <div className="sc-stage sc-sync__stage">
           <div className="sc-sync__covers" aria-hidden="true">
             {RELEASES.map((r, i) => {

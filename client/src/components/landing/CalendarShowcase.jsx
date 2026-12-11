@@ -5,7 +5,6 @@ import "./CalendarShowcase.css";
 import PropTypes from "prop-types";
 
 const STEP_COUNT = 5;
-const MOBILE_QUERY = "(max-width: 760px)";
 
 const Icon = ({ children }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -232,25 +231,12 @@ const HistoryStep = () => (
 
 const STEP_VIEWS = [MonthStep, WeekStep, AgendaStep, GenresStep, HistoryStep];
 
-const useMobile = () => {
-  const [mobile, setMobile] = useState(() => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(MOBILE_QUERY).matches);
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return undefined;
-    const mq = window.matchMedia(MOBILE_QUERY);
-    const onChange = () => setMobile(mq.matches);
-    onChange();
-    mq.addEventListener?.("change", onChange);
-    return () => mq.removeEventListener?.("change", onChange);
-  }, []);
-  return mobile;
-};
-
 const CalendarShowcase = () => {
   const runwayRef = useRef(null);
   const [step, setStep] = useState(0);
   const reduced = useReducedMotion();
-  const mobile = useMobile();
-  const clickMode = reduced || mobile;
+  // Click mode is reserved for reduced motion; mobile uses the same scroll-driven runway as desktop.
+  const clickMode = reduced;
   const clickRef = useRef(clickMode);
   clickRef.current = clickMode;
 
@@ -295,7 +281,6 @@ const CalendarShowcase = () => {
       <div
         ref={runwayRef}
         className={`sc-runway cs-runway${clickMode ? " is-click" : ""}`}
-        style={{ "--runway": "500vh" }}
       >
         <div className="sc-stage cs-stage">
           <div className="cs-bg" aria-hidden="true">
@@ -362,7 +347,9 @@ const CalendarShowcase = () => {
                     <span key={l} className={`cs-seg__item${i === step ? " is-active" : ""}`}>{l}</span>
                   ))}
                 </div>
-                <span className="cs-panel__month sc-serif">Décembre 2026</span>
+                <span className="cs-panel__month sc-serif">
+                  Décembre<span className="cs-panel__year"> 2026</span>
+                </span>
               </div>
               <div className="cs-panel__body">
                 {STEP_VIEWS.map((View, i) => (

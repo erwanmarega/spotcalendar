@@ -1,3 +1,7 @@
+.sc-sync {
+  --runway: 260vh;
+}
+
 .sc-sync__stage {
   display: grid;
   place-items: center;
@@ -100,47 +104,78 @@
   }
 }
 
+/* Mobile: same pinned, --p-driven experience. Covers become two strips (top: drifts right, bottom:
+   drifts left) around the text; tokens pop in while the stage is pinned (done by p = 0.55). */
 @media (max-width: 760px) {
-  .sc-sync.sc-runway {
-    --runway: auto !important;
-    height: auto;
+  .sc-sync {
+    --runway: 200vh;
+    --cs: 72px;
+    /* Half the text block height: strips hug the centered text instead of the stage edges. */
+    --half: 150px;
+    --hug: calc(50% - var(--half) - var(--cs) - 30px);
   }
   .sc-sync .sc-sync__stage {
-    position: relative;
-    height: auto;
-    overflow: visible;
-    display: block;
-    padding: 12vh var(--gutter);
-  }
-  .sc-sync__covers {
-    position: static;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-    margin-bottom: 32px;
+    padding: calc(var(--header-h) + var(--cs) + 26px) var(--gutter) calc(var(--cs) + 22px);
   }
   .sc-sync__cover,
   .sc-sync__cover:nth-child(n + 5) {
-    position: static;
     display: block;
-    width: 100%;
-    opacity: 1;
-    transform: rotate(var(--r));
+    --dir: 1;
+    --j: 0;
+    top: max(calc(var(--header-h) + 14px), calc(var(--hug) + var(--header-h) / 2));
+    left: calc(50% + (var(--j) - 1.5) * (var(--cs) + 10px) - var(--cs) / 2);
+    width: var(--cs);
     border-radius: 12px;
+    box-shadow: 0 14px 28px -14px rgba(0, 0, 0, 0.8);
+    transform: translateX(calc((var(--p, 0) - 0.5) * var(--dir) * 48px)) rotate(var(--r))
+      scale(calc(0.85 + 0.15 * var(--e)));
   }
   .sc-sync__cover:nth-child(n + 5) {
-    display: none;
+    --dir: -1;
+    top: auto;
+    bottom: max(14px, calc(var(--hug) - var(--header-h) / 2));
+  }
+  .sc-sync__cover:nth-child(4n + 2) {
+    --j: 1;
+  }
+  .sc-sync__cover:nth-child(4n + 3) {
+    --j: 2;
+  }
+  .sc-sync__cover:nth-child(4n) {
+    --j: 3;
   }
   .sc-sync__center {
     margin: 0 auto;
   }
+  .sc-sync__title {
+    margin: 10px 0 20px;
+    font-size: clamp(26px, 7.5vw, 34px);
+  }
   .sc-sync__card {
     font-size: 18px;
-    padding: 20px;
+    padding: 18px 20px;
   }
-  .sc-sync__tok {
-    opacity: 1;
-    transform: none;
+  .sc-sync__hint {
+    margin-top: 14px;
+    font-size: 13.5px;
+  }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .sc-sync {
+    --cs: 54px;
+    --half: 130px;
+  }
+  .sc-sync__title {
+    margin-bottom: 14px;
+    font-size: 25px;
+  }
+  .sc-sync__card {
+    font-size: 16px;
+    padding: 14px 16px;
+  }
+  .sc-sync__hint {
+    margin-top: 10px;
+    font-size: 12.5px;
   }
 }
 

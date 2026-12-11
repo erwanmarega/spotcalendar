@@ -234,6 +234,10 @@
   .hero__week {
     display: none;
   }
+  /* Portrait crop: keep the record in frame instead of the empty middle of the desk. */
+  .hero__img {
+    object-position: 42% center;
+  }
   .hero__sub {
     font-size: 16px;
   }

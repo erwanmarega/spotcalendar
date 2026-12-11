@@ -1,3 +1,7 @@
+.cs-runway {
+  --runway: 500vh;
+}
+
 .cs-stage {
   display: flex;
   align-items: center;
@@ -519,13 +523,207 @@
 
 @media (max-width: 760px) {
   .cs-runway {
-    height: auto;
-  }
-  .cs-week {
-    grid-template-columns: repeat(7, minmax(52px, 1fr));
-    overflow-x: auto;
+    --runway: 400vh;
   }
   .cs-bar {
     grid-template-columns: 76px 1fr;
+  }
+
+  /* Scroll-driven mobile layout: everything stacked inside the 100svh sticky stage. */
+  .cs-runway:not(.is-click) .cs-stage {
+    align-items: stretch;
+    padding-top: calc(var(--header-h) + 16px);
+    padding-bottom: 12px;
+  }
+  .cs-runway:not(.is-click) .cs-inner {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 0;
+  }
+  .cs-runway:not(.is-click) .cs-left {
+    flex: 0 0 auto;
+    max-width: none;
+  }
+  .cs-runway:not(.is-click) .cs-title {
+    margin-top: 8px;
+    font-size: 22px;
+    line-height: 1.15;
+  }
+  .cs-runway:not(.is-click) .cs-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .cs-runway:not(.is-click) .cs-rail {
+    flex-direction: row;
+    align-self: flex-start;
+    gap: 4px;
+    padding: 6px;
+  }
+  .cs-runway:not(.is-click) .cs-text {
+    padding-top: 0;
+  }
+  .cs-runway:not(.is-click) .cs-text__item {
+    inset: 0 0 auto 0;
+  }
+  .cs-runway:not(.is-click) .cs-text h3,
+  .cs-runway:not(.is-click) .cs-text__sizer h3 {
+    margin-bottom: 2px;
+    font-size: 18px;
+  }
+  .cs-runway:not(.is-click) .cs-text p,
+  .cs-runway:not(.is-click) .cs-text__sizer p {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .cs-runway:not(.is-click) .cs-panel {
+    flex: 1 1 0;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 12px;
+    border-radius: var(--radius-lg, 20px);
+  }
+  .cs-panel__bar {
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .cs-seg {
+    padding: 3px;
+  }
+  .cs-seg__item {
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  .cs-panel__month {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  /* Step views at ~340px */
+  .cs-month {
+    gap: 3px;
+  }
+  .cs-month__head {
+    font-size: 10px;
+    padding-bottom: 2px;
+  }
+  .cs-month__cell {
+    padding: 3px;
+    border-radius: 7px;
+  }
+  .cs-month__num {
+    font-size: 10px;
+  }
+  .cs-month__covers {
+    margin-top: 2px;
+  }
+  .cs-month__covers .cs-cover {
+    width: 15px !important;
+    height: 15px !important;
+    border-radius: 3px;
+  }
+  .cs-month__badge {
+    top: 2px;
+    right: 2px;
+    min-width: 13px;
+    height: 13px;
+    padding: 0 3px;
+    font-size: 9px;
+  }
+
+  .cs-week {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .cs-week__col {
+    gap: 4px;
+    padding: 4px 3px;
+    border-radius: 8px;
+  }
+  .cs-week__head {
+    font-size: 9px;
+    padding-bottom: 2px;
+  }
+  .cs-week__head b {
+    display: block;
+    font-size: 11px;
+  }
+  .cs-week__card {
+    padding: 2px;
+    gap: 2px;
+    border-radius: 6px;
+  }
+  .cs-week__cover {
+    border-radius: 4px;
+  }
+  .cs-week__artist {
+    display: none;
+  }
+  .cs-mono-tag {
+    font-size: 7px;
+    letter-spacing: 0.02em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cs-agenda,
+  .cs-history {
+    gap: 2px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 85%, transparent);
+    mask-image: linear-gradient(to bottom, #000 85%, transparent);
+  }
+  .cs-agenda__date {
+    padding: 4px 0 2px;
+    font-size: 10px;
+  }
+  .cs-row {
+    gap: 10px;
+    padding: 3px 0;
+  }
+  .cs-row .cs-cover {
+    width: 34px !important;
+    height: 34px !important;
+  }
+  .cs-row__title {
+    font-size: 13px;
+  }
+  .cs-row__sub {
+    font-size: 11px;
+  }
+  .cs-badge {
+    padding: 3px 8px;
+    font-size: 9px;
+  }
+  .cs-history__sort {
+    padding-bottom: 4px;
+  }
+
+  .cs-genres {
+    gap: 18px;
+  }
+  .cs-pills {
+    gap: 6px;
+  }
+  .cs-pill {
+    padding: 5px 11px;
+    font-size: 12px;
+  }
+  .cs-bars {
+    gap: 10px;
+  }
+  .cs-bar__label {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 400px) {
+  .cs-panel__year {
+    display: none;
   }
 }

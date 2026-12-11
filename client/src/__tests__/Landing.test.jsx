@@ -10,9 +10,9 @@ vi.mock('../api', () => ({
 
 import { checkTokens } from '../api';
 
-function stubBrowser({ reduced = false } = {}) {
+function stubBrowser({ reduced = false, mobile = false } = {}) {
   vi.stubGlobal('matchMedia', (query) => ({
-    matches: query.includes('prefers-reduced-motion') ? reduced : false,
+    matches: query.includes('prefers-reduced-motion') ? reduced : query.includes('max-width: 760px') ? mobile : false,
     media: query,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
@@ -214,5 +214,24 @@ describe('CalendarShowcase (reduced motion)', () => {
     const active = document.querySelector('.cs-text__item.is-active');
     expect(active).toHaveTextContent(desc);
     expect(within(active).getByRole('heading', { level: 3 })).toHaveTextContent(label);
+  });
+});
+
+describe('CalendarShowcase (mobile)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    stubBrowser({ mobile: true });
+    checkTokens.mockResolvedValue({ access_token_exists: false });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('reste en mode scroll (pas de is-click) sur mobile sans reduced motion', () => {
+    renderLanding();
+    const runway = document.querySelector('.cs-runway');
+    expect(runway).not.toBeNull();
+    expect(runway).not.toHaveClass('is-click');
   });
 });
