@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import dayjs from "dayjs";
 import { getSmartReleases } from "../api";
 
 const SURF  = "#161412";
@@ -40,13 +41,13 @@ function formatDate(dateStr) {
 }
 
 const DEMO_RELEASES = [
-  { albumId:"sd1", artiste:"Drake",          titre:"Certified Lover Boy II",     type:"album",  date:"2026-04-02", source:"followed", image:null, lienSpotify:"#" },
-  { albumId:"sd2", artiste:"Taylor Swift",   titre:"The Tortured Poets Vol. 2",  type:"album",  date:"2026-04-05", source:"both",     image:null, lienSpotify:"#" },
-  { albumId:"sd3", artiste:"The Weeknd",     titre:"Midnight Sun",               type:"single", date:"2026-04-10", source:"top",      image:null, lienSpotify:"#" },
-  { albumId:"sd4", artiste:"Daft Punk",      titre:"Random Access Memories II",  type:"album",  date:"2026-04-14", source:"both",     image:null, lienSpotify:"#" },
-  { albumId:"sd5", artiste:"Rosalía",        titre:"MOTOMAMI 2",                 type:"album",  date:"2026-04-18", source:"followed", image:null, lienSpotify:"#" },
-  { albumId:"sd6", artiste:"Billie Eilish",  titre:"HIT ME HARD AND SOFT 2",     type:"album",  date:"2026-04-25", source:"top",      image:null, lienSpotify:"#" },
-  { albumId:"sd7", artiste:"Kendrick Lamar", titre:"GNX Deluxe",                 type:"album",  date:"2026-04-28", source:"followed", image:null, lienSpotify:"#" },
+  { albumId:"sd1", artiste:"Drake",          titre:"Certified Lover Boy II",     type:"album",  date:dayjs().add(-10,"day").format("YYYY-MM-DD"), source:"followed", image:null, lienSpotify:"#" },
+  { albumId:"sd2", artiste:"Taylor Swift",   titre:"The Tortured Poets Vol. 2",  type:"album",  date:dayjs().add(-3,"day").format("YYYY-MM-DD"), source:"both",     image:null, lienSpotify:"#" },
+  { albumId:"sd3", artiste:"The Weeknd",     titre:"Midnight Sun",               type:"single", date:dayjs().add(0,"day").format("YYYY-MM-DD"), source:"top",      image:null, lienSpotify:"#" },
+  { albumId:"sd4", artiste:"Daft Punk",      titre:"Random Access Memories II",  type:"album",  date:dayjs().add(1,"day").format("YYYY-MM-DD"), source:"both",     image:null, lienSpotify:"#" },
+  { albumId:"sd5", artiste:"Rosalía",        titre:"MOTOMAMI 2",                 type:"album",  date:dayjs().add(4,"day").format("YYYY-MM-DD"), source:"followed", image:null, lienSpotify:"#" },
+  { albumId:"sd6", artiste:"Billie Eilish",  titre:"HIT ME HARD AND SOFT 2",     type:"album",  date:dayjs().add(12,"day").format("YYYY-MM-DD"), source:"top",      image:null, lienSpotify:"#" },
+  { albumId:"sd7", artiste:"Kendrick Lamar", titre:"GNX Deluxe",                 type:"album",  date:dayjs().add(22,"day").format("YYYY-MM-DD"), source:"followed", image:null, lienSpotify:"#" },
 ];
 
 const FILTRES = [

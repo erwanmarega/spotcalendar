@@ -23,14 +23,14 @@ export const DEMO_ARTISTES = [
 ];
 
 export const DEMO_SORTIES_GLOBALES = [
-  { albumId:"d1", date:dayjs("2026-05-20"), titre:"Certified Lover Boy II", artiste:"Drake", type:"album", groupe:"album", lienSpotify:"#", image:DEMO_IMAGES["Drake"] },
-  { albumId:"d2", date:dayjs("2026-05-23"), titre:"The Tortured Poets Vol. 2", artiste:"Taylor Swift", type:"album", groupe:"album", lienSpotify:"#", image:DEMO_IMAGES["Taylor Swift"] },
-  { albumId:"d3", date:dayjs("2026-05-21"), titre:"Midnight Sun", artiste:"The Weeknd", type:"single", groupe:"single", lienSpotify:"#", image:DEMO_IMAGES["The Weeknd"] },
-  { albumId:"d4", date:dayjs("2026-06-14"), titre:"Random Access Memories II", artiste:"Daft Punk", type:"album", groupe:"album", lienSpotify:"#", image:DEMO_IMAGES["Daft Punk"] },
-  { albumId:"d5", date:dayjs("2026-06-18"), titre:"MOTOMAMI 2", artiste:"Rosalía", type:"album", groupe:"album", lienSpotify:"#", image:DEMO_IMAGES["Rosalía"] },
-  { albumId:"d6", date:dayjs("2026-05-30"), titre:"Multitude II", artiste:"Stromae", type:"single", groupe:"single", lienSpotify:"#", image:DEMO_IMAGES["Stromae"] },
-  { albumId:"d7", date:dayjs("2026-06-25"), titre:"HIT ME HARD AND SOFT 2", artiste:"Billie Eilish", type:"album", groupe:"album", lienSpotify:"#", image:DEMO_IMAGES["Billie Eilish"] },
-  { albumId:"d8", date:dayjs("2026-06-28"), titre:"GNX Deluxe", artiste:"Kendrick Lamar", type:"album", groupe:"album", lienSpotify:"#", image:DEMO_IMAGES["Kendrick Lamar"] },
+  { albumId:"d1", date:dayjs().startOf("day").add(-9, "day"), titre:"Certified Lover Boy II", artiste:"Drake", type:"album", groupe:"album", lienSpotify:"#", image:DEMO_IMAGES["Drake"] },
+  { albumId:"d2", date:dayjs().startOf("day").add(0, "day"), titre:"The Tortured Poets Vol. 2", artiste:"Taylor Swift", type:"album", groupe:"album", lienSpotify:"#", image:DEMO_IMAGES["Taylor Swift"] },
+  { albumId:"d3", date:dayjs().startOf("day").add(-2, "day"), titre:"Midnight Sun", artiste:"The Weeknd", type:"single", groupe:"single", lienSpotify:"#", image:DEMO_IMAGES["The Weeknd"] },
+  { albumId:"d4", date:dayjs().startOf("day").add(12, "day"), titre:"Random Access Memories II", artiste:"Daft Punk", type:"album", groupe:"album", lienSpotify:"#", image:DEMO_IMAGES["Daft Punk"] },
+  { albumId:"d5", date:dayjs().startOf("day").add(3, "day"), titre:"MOTOMAMI 2", artiste:"Rosalía", type:"album", groupe:"album", lienSpotify:"#", image:DEMO_IMAGES["Rosalía"] },
+  { albumId:"d6", date:dayjs().startOf("day").add(-6, "day"), titre:"Multitude II", artiste:"Stromae", type:"single", groupe:"single", lienSpotify:"#", image:DEMO_IMAGES["Stromae"] },
+  { albumId:"d7", date:dayjs().startOf("day").add(18, "day"), titre:"HIT ME HARD AND SOFT 2", artiste:"Billie Eilish", type:"album", groupe:"album", lienSpotify:"#", image:DEMO_IMAGES["Billie Eilish"] },
+  { albumId:"d8", date:dayjs().startOf("day").add(1, "day"), titre:"GNX Deluxe", artiste:"Kendrick Lamar", type:"album", groupe:"album", lienSpotify:"#", image:DEMO_IMAGES["Kendrick Lamar"] },
 ];
 
 export const DEMO_GENRES = {

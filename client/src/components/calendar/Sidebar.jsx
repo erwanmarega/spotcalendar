@@ -1,15 +1,16 @@
 import PropTypes from "prop-types";
 import { Avatar } from "./primitives";
 import { getReleaseTag } from "./helpers";
+import { SideNav } from "./Tabs";
 import { BG, SURF, SURF2, SURF3, HAIR, HAIR2, INK, INK_S, INK_M, GREEN } from "./theme";
 
 const Sidebar = ({
   sidebarOuverte, setSidebarOuverte,
   navigate, deconnexion,
   rechercheArtiste, setRechercheArtiste,
-  genresDisponibles, filtreGenre, setFiltreGenre,
+  ongletActif, setOngletActif, onOpenArtist,
   chargement, artistesFiltres, artistesCount,
-  artistReleaseTagMap, artisteChoisi, onToggleArtiste,
+  artistReleaseTagMap, artisteChoisi,
   isDemo, emailEnabled, onToggleEmail, utilisateur,
 }) => (
   <>
@@ -44,6 +45,7 @@ const Sidebar = ({
         </button>
         <button
           onClick={deconnexion}
+          aria-label="Se déconnecter"
           style={{ width:32, height:32, borderRadius:8, display:"grid", placeItems:"center", color:INK_S, background:"none", border:"none", cursor:"pointer" }}
           title="Déconnexion"
         >
@@ -53,32 +55,21 @@ const Sidebar = ({
         </button>
       </div>
 
+      <SideNav
+        ongletActif={ongletActif}
+        setOngletActif={(id) => { setOngletActif(id); setSidebarOuverte(false); }}
+      />
+
       <div style={{ margin:"0 16px 16px", background:SURF2, border:`1px solid ${HAIR}`, borderRadius:10, display:"flex", alignItems:"center", padding:"0 12px", height:38, gap:10 }}>
         <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke={INK_M} strokeWidth="1.6"><circle cx="6" cy="6" r="4.5"/><path d="m9.4 9.4 3 3"/></svg>
         <input
           type="text"
           placeholder="Rechercher un artiste…"
+          aria-label="Rechercher un artiste"
           value={rechercheArtiste}
           onChange={e => setRechercheArtiste(e.target.value)}
           style={{ border:0, background:"transparent", color:INK, fontFamily:"inherit", fontSize:13.5, outline:"none", width:"100%" }}
         />
-        <span style={{ fontFamily:'"JetBrains Mono",monospace', fontSize:10.5, color:INK_M, padding:"2px 6px", border:`1px solid ${HAIR}`, borderRadius:4 }}>⌘K</span>
-      </div>
-
-      <div style={{ padding:"0 16px 16px", display:"flex", gap:6, overflowX:"auto", scrollbarWidth:"none" }}>
-        {["tous", ...genresDisponibles.slice(0,6)].map(g => (
-          <button
-            key={g}
-            onClick={() => setFiltreGenre(g)}
-            style={{
-              padding:"6px 12px", borderRadius:999, fontSize:12, whiteSpace:"nowrap", cursor:"pointer", transition:"all .15s",
-              background: filtreGenre===g ? INK : SURF2,
-              color: filtreGenre===g ? BG : INK_S,
-              border: `1px solid ${filtreGenre===g ? INK : HAIR}`,
-              fontWeight: filtreGenre===g ? 500 : 400,
-            }}
-          >{g === "tous" ? "Tous" : g}</button>
-        ))}
       </div>
 
       <div style={{ padding:"8px 22px", fontSize:10.5, fontWeight:600, letterSpacing:"0.1em", textTransform:"uppercase", color:INK_M, display:"flex", alignItems:"center", justifyContent:"space-between" }}>
@@ -102,12 +93,14 @@ const Sidebar = ({
               const tagStr = getReleaseTag(tag);
               const isActive = artisteChoisi?.id === artiste.id;
               return (
-                <div
+                <button
+                  type="button"
                   key={artiste.id}
-                  onClick={() => onToggleArtiste(artiste, isActive)}
+                  aria-pressed={isActive}
+                  onClick={() => { onOpenArtist(artiste); setSidebarOuverte(false); }}
                   style={{
                     display:"flex", alignItems:"center", gap:12, padding:"8px 12px", borderRadius:10,
-                    cursor:"pointer", position:"relative", transition:"background .15s",
+                    width:"100%", textAlign:"left", border:"none", cursor:"pointer", position:"relative", transition:"background .15s",
                     background: isActive ? SURF3 : "transparent",
                   }}
                   onMouseEnter={e => { if(!isActive) e.currentTarget.style.background=SURF2; }}
@@ -124,22 +117,25 @@ const Sidebar = ({
                   {tagStr && (
                     <span style={{ fontFamily:'"JetBrains Mono",monospace', fontSize:10, color:GREEN, padding:"3px 7px", background:"rgba(29,185,84,.14)", borderRadius:999, flexShrink:0 }}>{tagStr}</span>
                   )}
-                </div>
+                </button>
               );
             })}
       </div>
 
       <div style={{ padding:"12px 16px 16px", borderTop:`1px solid ${HAIR2}`, display:"flex", flexDirection:"column", gap:10 }}>
         {!isDemo && (
-          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, padding:"8px" }}>
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, padding:"10px 12px", background:SURF2, border:`1px solid ${HAIR}`, borderRadius:12 }}>
             <div>
-              <b style={{ fontSize:12.5, fontWeight:500, display:"block", color:INK }}>Récap hebdomadaire</b>
-              <span style={{ fontSize:11, color:INK_M }}>Chaque lundi matin</span>
+              <b style={{ fontSize:12.5, fontWeight:500, display:"block", color:INK }}>Récap du lundi</b>
+              <span style={{ fontSize:11, color:INK_M }}>Tes sorties de la semaine par email</span>
             </div>
             <button
+              type="button"
+              role="switch"
+              aria-checked={emailEnabled}
+              aria-label="Récap du lundi par email"
               onClick={onToggleEmail}
               style={{ width:32, height:18, background:emailEnabled?GREEN:SURF3, borderRadius:999, position:"relative", cursor:"pointer", flexShrink:0, border:"none", transition:"background .2s" }}
-              aria-label="Emails hebdo"
             >
               <span style={{ position:"absolute", width:14, height:14, borderRadius:"50%", background:"#fff", top:2, right:emailEnabled?2:undefined, left:emailEnabled?undefined:2, boxShadow:"0 1px 2px rgba(0,0,0,.3)", transition:"all .2s" }}/>
             </button>
@@ -151,11 +147,11 @@ const Sidebar = ({
             style={{ width:"100%", background:GREEN, color:"#000", fontWeight:700, fontSize:13.5, padding:"10px 0", borderRadius:999, border:"none", cursor:"pointer" }}
           >Se connecter avec Spotify</button>
         ) : (
-          <div style={{ display:"flex", alignItems:"center", gap:10, padding:8, borderRadius:10, cursor:"pointer" }}>
+          <div style={{ display:"flex", alignItems:"center", gap:10, padding:8, borderRadius:10 }}>
             <Avatar name={utilisateur?.display_name||"U"} image={utilisateur?.images?.[0]?.url} size={30} />
             <div style={{ flex:1, minWidth:0 }}>
               <span style={{ fontSize:13, fontWeight:500, display:"block", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{utilisateur?.display_name||"Chargement…"}</span>
-              <span style={{ fontSize:11, color:INK_M }}>Plan Gratuit</span>
+              <button type="button" onClick={deconnexion} style={{ fontSize:11, color:INK_M, background:"none", border:"none", padding:0, cursor:"pointer", textDecoration:"underline" }}>Se déconnecter</button>
             </div>
           </div>
         )}
@@ -171,15 +167,14 @@ Sidebar.propTypes = {
   deconnexion: PropTypes.func.isRequired,
   rechercheArtiste: PropTypes.string.isRequired,
   setRechercheArtiste: PropTypes.func.isRequired,
-  genresDisponibles: PropTypes.array.isRequired,
-  filtreGenre: PropTypes.string.isRequired,
-  setFiltreGenre: PropTypes.func.isRequired,
+  ongletActif: PropTypes.string.isRequired,
+  setOngletActif: PropTypes.func.isRequired,
+  onOpenArtist: PropTypes.func.isRequired,
   chargement: PropTypes.bool.isRequired,
   artistesFiltres: PropTypes.array.isRequired,
   artistesCount: PropTypes.number.isRequired,
   artistReleaseTagMap: PropTypes.object.isRequired,
   artisteChoisi: PropTypes.object,
-  onToggleArtiste: PropTypes.func.isRequired,
   isDemo: PropTypes.bool.isRequired,
   emailEnabled: PropTypes.bool.isRequired,
   onToggleEmail: PropTypes.func.isRequired,

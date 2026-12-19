@@ -1,20 +1,15 @@
 import PropTypes from "prop-types";
-import FeaturedCard from "./FeaturedCard";
-import WeekPanel from "./WeekPanel";
 import MonthView from "./views/MonthView";
 import WeekView from "./views/WeekView";
 import AgendaView from "./views/AgendaView";
-import { getGreeting } from "./helpers";
-import { BG, SURF2, SURF3, HAIR, INK, INK_S, INK_M, PEACH } from "./theme";
+import { BG, SURF2, SURF3, HAIR, INK, INK_S, INK_M } from "./theme";
 
-const ArtistsTab = ({
+const CalendarTab = ({
   isMobile,
-  utilisateur, isDemo, chargementCalendrier, upcomingThisMonth, cetteSemagineReleases,
+  chargementCalendrier, upcomingThisMonth,
   vue, setVue, moisActuel, setMoisActuel, moisPrecedent, moisSuivant, allerAujourdHui, aujourdHui,
   filtreOuvert, setFiltreOuvert, filtreType, setFiltreType,
-  featuredRelease, featuredIsUpcoming, countdown,
-  setOngletActif,
-  joursSemaine, genererJours, artisteChoisi, toutesSorties, sortiesGlobales, nextRelease, onSelectEvents,
+  joursSemaine, genererJours, sortiesGlobales, nextRelease, onSelectEvents,
   debutSemaineVue, agendaGroups,
 }) => {
   const reculer = () => vue==="semaine" ? setMoisActuel(m=>m.subtract(7,"day")) : moisPrecedent();
@@ -29,39 +24,36 @@ const ArtistsTab = ({
         {!isMobile && (
           <div style={{ display:"flex", alignItems:"flex-end", justifyContent:"space-between", gap:24, marginBottom:0 }}>
             <div>
-              <h1 style={{ fontSize:28, fontWeight:600, margin:"0 0 4px", letterSpacing:"-0.02em" }}>
-                {getGreeting()}{" "}
-                <em style={{ fontFamily:'"Fraunces",serif', fontStyle:"italic", fontWeight:400, color:PEACH }}>
-                  {utilisateur?.display_name || (isDemo ? "ami(e)" : "…")}
-                </em>
+              <h1 style={{ fontFamily:'"Fraunces",serif', fontSize:28, fontWeight:400, margin:"0 0 4px", letterSpacing:"-0.02em" }}>
+                Calendrier
               </h1>
               <p style={{ fontSize:13.5, color:INK_M, margin:0 }}>
                 {chargementCalendrier
                   ? "Chargement des sorties…"
                   : upcomingThisMonth > 0
-                  ? `${upcomingThisMonth} sortie${upcomingThisMonth>1?"s":""} t'attend${upcomingThisMonth>1?"ent":""} ce mois-ci — dont ${cetteSemagineReleases.length} cette semaine.`
+                  ? `${upcomingThisMonth} sortie${upcomingThisMonth>1?"s":""} à venir ce mois-ci.`
                   : "Aucune sortie à venir ce mois-ci."}
               </p>
             </div>
             <div style={{ display:"flex", alignItems:"center", gap:12, flexShrink:0 }}>
-              <button onClick={reculer} style={{ width:34, height:34, borderRadius:"50%", border:`1px solid ${HAIR}`, background:SURF2, display:"grid", placeItems:"center", color:INK_S, cursor:"pointer" }}>
+              <button type="button" aria-label="Période précédente" onClick={reculer} style={{ width:34, height:34, borderRadius:"50%", border:`1px solid ${HAIR}`, background:SURF2, display:"grid", placeItems:"center", color:INK_S, cursor:"pointer" }}>
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m8.5 3.5-3.5 3.5 3.5 3.5"/></svg>
               </button>
               <span style={{ fontFamily:'"Fraunces",serif', fontSize:22, fontWeight:400, color:INK, padding:"0 12px", letterSpacing:"-0.01em", textTransform:"capitalize" }}>
                 {labelPeriode}
               </span>
-              <button onClick={avancer} style={{ width:34, height:34, borderRadius:"50%", border:`1px solid ${HAIR}`, background:SURF2, display:"grid", placeItems:"center", color:INK_S, cursor:"pointer" }}>
+              <button type="button" aria-label="Période suivante" onClick={avancer} style={{ width:34, height:34, borderRadius:"50%", border:`1px solid ${HAIR}`, background:SURF2, display:"grid", placeItems:"center", color:INK_S, cursor:"pointer" }}>
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m5.5 3.5 3.5 3.5-3.5 3.5"/></svg>
               </button>
               <button onClick={allerAujourdHui} style={{ padding:"8px 16px", background:INK, color:BG, borderRadius:999, fontSize:12, fontWeight:600, border:"none", cursor:"pointer" }}>
-                Aujourd'hui
+                {"Aujourd'hui"}
               </button>
             </div>
           </div>
         )}
         {isMobile && (
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:8 }}>
-            <button onClick={reculer} style={{ width:34, height:34, borderRadius:"50%", border:`1px solid ${HAIR}`, background:SURF2, display:"grid", placeItems:"center", color:INK_S, cursor:"pointer", flexShrink:0 }}>
+            <button type="button" aria-label="Période précédente" onClick={reculer} style={{ width:34, height:34, borderRadius:"50%", border:`1px solid ${HAIR}`, background:SURF2, display:"grid", placeItems:"center", color:INK_S, cursor:"pointer", flexShrink:0 }}>
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m8.5 3.5-3.5 3.5 3.5 3.5"/></svg>
             </button>
             <div style={{ textAlign:"center" }}>
@@ -71,16 +63,11 @@ const ArtistsTab = ({
                   : moisActuel.format("MMMM YYYY")}
               </span>
             </div>
-            <button onClick={avancer} style={{ width:34, height:34, borderRadius:"50%", border:`1px solid ${HAIR}`, background:SURF2, display:"grid", placeItems:"center", color:INK_S, cursor:"pointer", flexShrink:0 }}>
+            <button type="button" aria-label="Période suivante" onClick={avancer} style={{ width:34, height:34, borderRadius:"50%", border:`1px solid ${HAIR}`, background:SURF2, display:"grid", placeItems:"center", color:INK_S, cursor:"pointer", flexShrink:0 }}>
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m5.5 3.5 3.5 3.5-3.5 3.5"/></svg>
             </button>
           </div>
         )}
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-[1.1fr_1fr]" style={{ gap:14, marginBottom:28 }}>
-        <FeaturedCard featuredRelease={featuredRelease} featuredIsUpcoming={featuredIsUpcoming} countdown={countdown} />
-        <WeekPanel cetteSemagineReleases={cetteSemagineReleases} aujourdHui={aujourdHui} onVoirTout={() => setOngletActif("history")} />
       </div>
 
       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:20, gap:12 }}>
@@ -128,8 +115,8 @@ const ArtistsTab = ({
       {vue === "mois" && (
         <MonthView
           joursSemaine={joursSemaine} isMobile={isMobile} genererJours={genererJours}
-          moisActuel={moisActuel} aujourdHui={aujourdHui} artisteChoisi={artisteChoisi}
-          toutesSorties={toutesSorties} sortiesGlobales={sortiesGlobales}
+          moisActuel={moisActuel} aujourdHui={aujourdHui} artisteChoisi={null}
+          toutesSorties={sortiesGlobales} sortiesGlobales={sortiesGlobales}
           nextRelease={nextRelease} onSelectEvents={onSelectEvents}
         />
       )}
@@ -148,13 +135,10 @@ const ArtistsTab = ({
   );
 };
 
-ArtistsTab.propTypes = {
+CalendarTab.propTypes = {
   isMobile: PropTypes.bool.isRequired,
-  utilisateur: PropTypes.object,
-  isDemo: PropTypes.bool.isRequired,
   chargementCalendrier: PropTypes.bool.isRequired,
   upcomingThisMonth: PropTypes.number.isRequired,
-  cetteSemagineReleases: PropTypes.array.isRequired,
   vue: PropTypes.string.isRequired,
   setVue: PropTypes.func.isRequired,
   moisActuel: PropTypes.object.isRequired,
@@ -167,14 +151,8 @@ ArtistsTab.propTypes = {
   setFiltreOuvert: PropTypes.func.isRequired,
   filtreType: PropTypes.string.isRequired,
   setFiltreType: PropTypes.func.isRequired,
-  featuredRelease: PropTypes.object,
-  featuredIsUpcoming: PropTypes.bool.isRequired,
-  countdown: PropTypes.object.isRequired,
-  setOngletActif: PropTypes.func.isRequired,
   joursSemaine: PropTypes.array.isRequired,
   genererJours: PropTypes.array.isRequired,
-  artisteChoisi: PropTypes.object,
-  toutesSorties: PropTypes.array.isRequired,
   sortiesGlobales: PropTypes.array.isRequired,
   nextRelease: PropTypes.object,
   onSelectEvents: PropTypes.func.isRequired,
@@ -182,4 +160,4 @@ ArtistsTab.propTypes = {
   agendaGroups: PropTypes.array.isRequired,
 };
 
-export default ArtistsTab;
+export default CalendarTab;

@@ -18,18 +18,27 @@ import SmartReleases from "../components/SmartReleases";
 import { BG, SURF, HAIR, HAIR2, INK, INK_S, GREEN } from "../components/calendar/theme";
 import { DEMO_ARTISTES, DEMO_SORTIES_GLOBALES, DEMO_GENRES } from "../components/calendar/demoData";
 import Sidebar from "../components/calendar/Sidebar";
-import ArtistsTab from "../components/calendar/ArtistsTab";
-import HistoryTab from "../components/calendar/HistoryTab";
-import GenresTab from "../components/calendar/GenresTab";
-import GenreModal from "../components/calendar/GenreModal";
+import CalendarTab from "../components/calendar/CalendarTab";
+import ArtistesTab from "../components/calendar/ArtistesTab";
+import HomeTab from "../components/calendar/home/HomeTab";
 import EventPopup from "../components/calendar/EventPopup";
-import { TopTabs, BottomNav } from "../components/calendar/Tabs";
+import { BottomNav } from "../components/calendar/Tabs";
 
 dayjs.locale("fr");
 
+const LAST_VISIT_KEY = "spotcal:lastVisit";
+
+const readLastVisit = () => {
+  try {
+    const raw = localStorage.getItem(LAST_VISIT_KEY);
+    const d = raw ? dayjs(raw) : null;
+    return d?.isValid() ? d : null;
+  } catch { return null; }
+};
+
 const Calendar = () => {
   const [moisActuel, setMoisActuel] = useState(dayjs());
-  const [ongletActif, setOngletActif] = useState("artists");
+  const [ongletActif, setOngletActif] = useState("home");
   const [artistes, setArtistes] = useState([]);
   const [donneesGenres, setDonneesGenres] = useState({ labels:[], datasets:[] });
   const [chargement, setChargement] = useState(false);
@@ -43,25 +52,20 @@ const Calendar = () => {
   const [filtreType, setFiltreType] = useState("tous");
   const [filtrePeriode, setFiltrePeriode] = useState(6);
   const [rechercheArtiste, setRechercheArtiste] = useState("");
-  const [filtreGenre, setFiltreGenre] = useState("tous");
-  const [genresDisponibles, setGenresDisponibles] = useState([]);
   const [triHistorique, setTriHistorique] = useState("date-desc");
   const [sidebarOuverte, setSidebarOuverte] = useState(false);
   const [emailEnabled, setEmailEnabled] = useState(false);
   const [sortiesGlobales, setSortiesGlobales] = useState([]);
   const [chargementCalendrier, setChargementCalendrier] = useState(false);
   const [isDemo, setIsDemo] = useState(false);
-  const [artistesParGenre, setArtistesParGenre] = useState({});
-  const [genreChoisi, setGenreChoisi] = useState(null);
   const [topArtistes, setTopArtistes] = useState([]);
-  const [countdown, setCountdown] = useState({ days: 0, hours: 0, mins: 0 });
+  const [lastVisit] = useState(readLastVisit);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
   const [vue, setVue] = useState("mois");
   const [filtreOuvert, setFiltreOuvert] = useState(false);
   const tokenExpiresAtRef = useRef(null);
   const cacheAlbumsRef = useRef({});
   const isDemoRef = useRef(false);
-  const genreModalRef = useRef(null);
   const eventPopupRef = useRef(null);
 
   const aujourdHui = dayjs();
@@ -76,7 +80,9 @@ const Calendar = () => {
   const moisSuivant   = useCallback(() => setMoisActuel(m => m.add(1, "month")), []);
   const allerAujourdHui = useCallback(() => setMoisActuel(dayjs()), []);
 
-  useEffect(() => { if (genreChoisi)    genreModalRef.current?.focus(); }, [genreChoisi]);
+  useEffect(() => {
+    try { localStorage.setItem(LAST_VISIT_KEY, dayjs().toISOString()); } catch { /* storage unavailable */ }
+  }, []);
   useEffect(() => { if (afficherPopup)  eventPopupRef.current?.focus(); }, [afficherPopup]);
   useEffect(() => {
     const handler = () => setIsMobile(window.innerWidth < 768);
@@ -96,28 +102,6 @@ const Calendar = () => {
     sortiesGlobales.filter(s => s.date.isAfter(aujourdHui)).sort((a,b) => a.date.valueOf()-b.date.valueOf())[0] || null,
     [sortiesGlobales, aujourdHui]);
 
-  const featuredRelease = useMemo(() => {
-    const thisMonthReleases = sortiesGlobales.filter(s => s.date.isSame(moisActuel, "month"));
-    if (!thisMonthReleases.length) return null;
-    for (const top of topArtistes) {
-      const hit = thisMonthReleases.find(s => s.artiste.toLowerCase() === top.name.toLowerCase());
-      if (hit) return { ...hit, topArtistImage: top.images?.[0]?.url };
-    }
-      const upcoming = thisMonthReleases.filter(s => s.date.isAfter(aujourdHui)).sort((a,b) => a.date.valueOf()-b.date.valueOf());
-    if (upcoming.length) return upcoming[0];
-    return thisMonthReleases.sort((a,b) => b.date.valueOf()-a.date.valueOf())[0];
-  }, [sortiesGlobales, moisActuel, topArtistes, aujourdHui]);
-
-  const featuredIsUpcoming = featuredRelease ? featuredRelease.date.isAfter(aujourdHui) : false;
-
-  const cetteSemagineReleases = useMemo(() => {
-    const startOfWeek = aujourdHui.startOf("week");
-    const endOfWeek = aujourdHui.endOf("week");
-    return sortiesGlobales
-      .filter(s => !s.date.isBefore(startOfWeek) && !s.date.isAfter(endOfWeek))
-      .sort((a,b) => a.date.valueOf()-b.date.valueOf());
-  }, [sortiesGlobales, aujourdHui]);
-
   const debutSemaineVue = useMemo(() => moisActuel.startOf("week"), [moisActuel]);
 
   const agendaGroups = useMemo(() => {
@@ -135,7 +119,7 @@ const Calendar = () => {
   const artistReleaseTagMap = useMemo(() => {
     const map = {};
     sortiesGlobales.forEach(s => {
-      const diff = s.date.diff(aujourdHui, "day");
+      const diff = s.date.startOf("day").diff(aujourdHui.startOf("day"), "day");
       if (diff >= -1 && diff <= 30) {
         if (!map[s.artiste] || Math.abs(diff) < Math.abs(map[s.artiste].diff)) {
           map[s.artiste] = { diff, date: s.date };
@@ -144,18 +128,6 @@ const Calendar = () => {
     });
     return map;
   }, [sortiesGlobales, aujourdHui]);
-
-  useEffect(() => {
-    if (!featuredRelease || !featuredIsUpcoming) return;
-    const update = () => {
-      const secs = featuredRelease.date.diff(dayjs(), "second");
-      if (secs <= 0) { setCountdown({ days:0, hours:0, mins:0 }); return; }
-      setCountdown({ days: Math.floor(secs/86400), hours: Math.floor((secs%86400)/3600), mins: Math.floor((secs%3600)/60) });
-    };
-    update();
-    const id = setInterval(update, 30000);
-    return () => clearInterval(id);
-  }, [featuredRelease, featuredIsUpcoming]);
 
   const upcomingThisMonth = useMemo(() =>
     sortiesGlobales.filter(s => s.date.isAfter(aujourdHui) && s.date.isSame(moisActuel, "month")).length,
@@ -187,7 +159,6 @@ const Calendar = () => {
     const data = await fetchAvecAuth("me/following?type=artist&limit=50");
     if (data) {
       setArtistes(data.artists.items);
-      setGenresDisponibles([...new Set(data.artists.items.flatMap(a => a.genres))].sort());
       return data.artists.items;
     }
     return [];
@@ -232,14 +203,6 @@ const Calendar = () => {
     if (!artisteData.length) return;
     const compteGenres = {};
     artisteData.forEach(a => a?.genres?.forEach(g => { compteGenres[g] = (compteGenres[g]||0)+1; }));
-    const genreToArtists = {};
-    artisteData.forEach(a => {
-      if (a?.genres?.length) a.genres.forEach(g => {
-        if (!genreToArtists[g]) genreToArtists[g] = [];
-        if (!genreToArtists[g].find(x => x.id === a.id)) genreToArtists[g].push({ id:a.id, name:a.name, images:a.images });
-      });
-    });
-    setArtistesParGenre(genreToArtists);
     const genresTries = Object.entries(compteGenres).sort((a,b) => b[1]-a[1]).slice(0,10);
     const couleurs = ["#1DB954","#1ed760","#17a844","#148a38","#FF6384","#36A2EB","#FFCE56","#4BC0C0","#9966FF","#FF9F40"];
     setDonneesGenres({ labels: genresTries.map(([g])=>g), datasets:[{ label:"Artistes", data:genresTries.map(([,c])=>c), backgroundColor:genresTries.map((_,i)=>couleurs[i%couleurs.length]), borderColor:"#121212", borderWidth:2 }] });
@@ -268,14 +231,6 @@ const Calendar = () => {
     if (!artisteData.length) return;
     const compteGenres = {};
     artisteData.forEach(a => a?.genres?.forEach(g => { compteGenres[g]=(compteGenres[g]||0)+1; }));
-    const genreToArtists = {};
-    artisteData.forEach(a => {
-      if (a?.genres?.length) a.genres.forEach(g => {
-        if (!genreToArtists[g]) genreToArtists[g] = [];
-        if (!genreToArtists[g].find(x => x.id === a.id)) genreToArtists[g].push({ id:a.id, name:a.name, images:a.images });
-      });
-    });
-    setArtistesParGenre(genreToArtists);
     const genresTries = Object.entries(compteGenres).sort((a,b) => b[1]-a[1]).slice(0,10);
     const couleurs = ["#1DB954","#1ed760","#17a844","#148a38","#FF6384","#36A2EB","#FFCE56","#4BC0C0","#9966FF","#FF9F40"];
     setDonneesGenres({ labels:genresTries.map(([g])=>g), datasets:[{ label:"Artistes", data:genresTries.map(([,c])=>c), backgroundColor:genresTries.map((_,i)=>couleurs[i%couleurs.length]), borderColor:"#121212", borderWidth:2 }] });
@@ -315,18 +270,13 @@ const Calendar = () => {
         isDemoRef.current = true; setIsDemo(true);
         setArtistes(DEMO_ARTISTES);
         setTopArtistes(DEMO_ARTISTES);
-        setGenresDisponibles(["hip hop","pop","r&b","electronic","rap","latin","alternative","chanson française","house","indie pop"]);
         setSortiesGlobales(DEMO_SORTIES_GLOBALES);
         setDonneesGenres(DEMO_GENRES);
-        const demoGenreMap = {};
-        DEMO_ARTISTES.forEach(a => a.genres.forEach(g => { if(!demoGenreMap[g]) demoGenreMap[g]=[]; demoGenreMap[g].push(a); }));
-        setArtistesParGenre(demoGenreMap);
         getDemoData().then(data => {
           if (!data.artists) return;
           const imageMap = Object.fromEntries(data.artists.filter(a=>a.image).map(a=>[a.name,a.image]));
           setArtistes(prev => prev.map(a => ({ ...a, images: imageMap[a.name] ? [{url:imageMap[a.name]}] : a.images })));
           setSortiesGlobales(prev => prev.map(s => ({ ...s, image: imageMap[s.artiste]||s.image })));
-          setArtistesParGenre(prev => { const u={}; Object.entries(prev).forEach(([g,arts]) => { u[g]=arts.map(a => imageMap[a.name]?{...a,images:[{url:imageMap[a.name]}]}:a); }); return u; });
         }).catch(()=>{});
         return;
       }
@@ -353,9 +303,8 @@ const Calendar = () => {
 
   const artistesFiltres = useMemo(() =>
     artistes.filter(a =>
-      a.name.toLowerCase().includes(rechercheArtiste.toLowerCase()) &&
-      (filtreGenre === "tous" || a.genres.includes(filtreGenre))),
-    [artistes, rechercheArtiste, filtreGenre]);
+      a.name.toLowerCase().includes(rechercheArtiste.toLowerCase())),
+    [artistes, rechercheArtiste]);
 
   const sortiesFiltreesEtTriees = useMemo(() =>
     toutesSorties.filter(s => {
@@ -370,9 +319,10 @@ const Calendar = () => {
 
   const deselectionnerArtiste = () => { setArtisteChoisi(null); setToutesSorties([]); setSortiesArtiste([]); };
 
-  const toggleArtiste = (artiste, isActive) => {
-    if (isActive) deselectionnerArtiste();
-    else { setArtisteChoisi(artiste); recupererSortiesArtiste(artiste.id); }
+  const ouvrirArtiste = (artiste) => {
+    setArtisteChoisi(artiste);
+    recupererSortiesArtiste(artiste.id);
+    setOngletActif("artists");
   };
 
   const toggleEmail = () => {
@@ -390,9 +340,9 @@ const Calendar = () => {
         sidebarOuverte={sidebarOuverte} setSidebarOuverte={setSidebarOuverte}
         navigate={navigate} deconnexion={deconnexion}
         rechercheArtiste={rechercheArtiste} setRechercheArtiste={setRechercheArtiste}
-        genresDisponibles={genresDisponibles} filtreGenre={filtreGenre} setFiltreGenre={setFiltreGenre}
+        ongletActif={ongletActif} setOngletActif={setOngletActif}
         chargement={chargement} artistesFiltres={artistesFiltres} artistesCount={artistes.length}
-        artistReleaseTagMap={artistReleaseTagMap} artisteChoisi={artisteChoisi} onToggleArtiste={toggleArtiste}
+        artistReleaseTagMap={artistReleaseTagMap} artisteChoisi={artisteChoisi} onOpenArtist={ouvrirArtiste}
         isDemo={isDemo} emailEnabled={emailEnabled} onToggleEmail={toggleEmail} utilisateur={utilisateur}
       />
 
@@ -400,7 +350,7 @@ const Calendar = () => {
         style={{ flex:1, background:SURF, borderRadius:16, border:`1px solid ${HAIR2}`, overflowY:"auto", overflowX:"hidden", scrollbarWidth:"thin", scrollbarColor:`${HAIR} transparent`, display:"flex", flexDirection:"column" }}
       >
         {isDemo && (
-          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"10px 24px", background:"rgba(29,185,84,.08)", borderBottom:`1px solid rgba(29,185,84,.18)` }}>
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding: isMobile ? "10px 16px 10px 60px" : "10px 24px", background:"rgba(29,185,84,.08)", borderBottom:`1px solid rgba(29,185,84,.18)` }}>
             <p style={{ fontSize:13, color:INK_S, margin:0 }}>
               <span style={{ color:GREEN, fontWeight:600 }}>Mode démo</span> — Connecte-toi pour voir tes vraies données Spotify
             </p>
@@ -410,32 +360,37 @@ const Calendar = () => {
           </div>
         )}
 
-        {!isMobile && <TopTabs ongletActif={ongletActif} setOngletActif={setOngletActif} />}
+        <div className={isMobile ? `px-4 ${isDemo ? "pt-6" : "pt-16"} pb-28` : "px-10 pt-9 pb-10"} style={{ flex:1, width:"100%", maxWidth:1200, margin:"0 auto" }}>
 
-        <div style={{ padding:"24px 32px 32px", flex:1 }}>
+          {ongletActif === "home" && (
+            <HomeTab
+              releases={sortiesGlobales} topArtists={topArtistes} today={aujourdHui} lastVisit={lastVisit}
+              loading={chargementCalendrier && sortiesGlobales.length === 0} isMobile={isMobile}
+              userName={utilisateur?.display_name}
+              onOpenCalendar={() => setOngletActif("calendar")}
+              onListen={handleSpotifyLinkClick}
+            />
+          )}
 
-          {ongletActif === "artists" && (
-            <ArtistsTab
+          {ongletActif === "calendar" && (
+            <CalendarTab
               isMobile={isMobile}
-              utilisateur={utilisateur} isDemo={isDemo} chargementCalendrier={chargementCalendrier}
-              upcomingThisMonth={upcomingThisMonth} cetteSemagineReleases={cetteSemagineReleases}
+              chargementCalendrier={chargementCalendrier} upcomingThisMonth={upcomingThisMonth}
               vue={vue} setVue={setVue} moisActuel={moisActuel} setMoisActuel={setMoisActuel}
               moisPrecedent={moisPrecedent} moisSuivant={moisSuivant} allerAujourdHui={allerAujourdHui} aujourdHui={aujourdHui}
               filtreOuvert={filtreOuvert} setFiltreOuvert={setFiltreOuvert} filtreType={filtreType} setFiltreType={setFiltreType}
-              featuredRelease={featuredRelease} featuredIsUpcoming={featuredIsUpcoming} countdown={countdown}
-              setOngletActif={setOngletActif}
-              joursSemaine={joursSemaine} genererJours={genererJours} artisteChoisi={artisteChoisi}
-              toutesSorties={toutesSorties} sortiesGlobales={sortiesGlobales} nextRelease={nextRelease}
+              joursSemaine={joursSemaine} genererJours={genererJours}
+              sortiesGlobales={sortiesGlobales} nextRelease={nextRelease}
               onSelectEvents={(events) => { setEvenementsSelectionnes(events); setAfficherPopup(true); }}
               debutSemaineVue={debutSemaineVue} agendaGroups={agendaGroups}
             />
           )}
 
-          {ongletActif === "découvertes" && <SmartReleases isDemo={isDemo} />}
+          {ongletActif === "discover" && <SmartReleases isDemo={isDemo} />}
 
-          {ongletActif === "history" && (
-            <HistoryTab
-              artisteChoisi={artisteChoisi} artistes={artistes} chargement={chargement}
+          {ongletActif === "artists" && (
+            <ArtistesTab
+              artistes={artistes} artisteChoisi={artisteChoisi} chargement={chargement}
               sortiesFiltreesEtTriees={sortiesFiltreesEtTriees}
               filtreType={filtreType} setFiltreType={setFiltreType}
               filtrePeriode={filtrePeriode} setFiltrePeriode={setFiltrePeriode}
@@ -443,14 +398,7 @@ const Calendar = () => {
               onBack={deselectionnerArtiste}
               onSelectArtiste={(a) => { setArtisteChoisi(a); recupererSortiesArtiste(a.id); }}
               handleSpotifyLinkClick={handleSpotifyLinkClick}
-            />
-          )}
-
-          {ongletActif === "genres" && (
-            <GenresTab
-              chargement={chargement} donneesGenres={donneesGenres}
-              artistesParGenre={artistesParGenre}
-              onSelectGenre={setGenreChoisi}
+              donneesGenres={donneesGenres} artistReleaseTagMap={artistReleaseTagMap}
             />
           )}
 
@@ -458,18 +406,6 @@ const Calendar = () => {
 
         {isMobile && <BottomNav ongletActif={ongletActif} setOngletActif={setOngletActif} />}
       </main>
-
-      {genreChoisi && (
-        <GenreModal
-          genreChoisi={genreChoisi} modalRef={genreModalRef} artisteChoisi={artisteChoisi}
-          onClose={() => setGenreChoisi(null)}
-          onSelectArtist={(a, sel) => {
-            if (sel) deselectionnerArtiste();
-            else { setArtisteChoisi(a); recupererSortiesArtiste(a.id); setOngletActif("artists"); }
-            setGenreChoisi(null);
-          }}
-        />
-      )}
 
       {afficherPopup && evenementsSelectionnes.length > 0 && (
         <EventPopup
@@ -479,8 +415,6 @@ const Calendar = () => {
           handleSpotifyLinkClick={handleSpotifyLinkClick}
         />
       )}
-
-      <style>{`@keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgba(29,185,84,.2)}50%{box-shadow:0 0 0 7px rgba(29,185,84,.05)}}`}</style>
 
       <ToastContainer position="bottom-right" autoClose={3000} theme="dark"
         toastClassName="!bg-[#1d1a17] !text-[#f4ede0] !border !border-[#2a2622] !rounded-xl !shadow-xl"
