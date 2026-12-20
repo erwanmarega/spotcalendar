@@ -3,6 +3,7 @@ const db = require('../db');
 const { refreshSpotifyToken, computeMissedReleases } = require('../services/spotifyService');
 const { sendMissedReleasesEmail, generateUnsubscribeToken } = require('../services/emailService');
 const { decrypt } = require('../utils/tokenCrypto');
+const { apiPublicUrl } = require('../utils/publicUrl');
 
 cron.schedule('0 9 * * 1', async () => {
   console.log('[CRON] Démarrage envoi emails hebdomadaires...');
@@ -17,7 +18,7 @@ cron.schedule('0 9 * * 1', async () => {
 
       if (releases.length > 0) {
         const token = generateUnsubscribeToken(user.user_id);
-        const unsubscribeUrl = `${process.env.SERVER_URL}/api/unsubscribe/${token}`;
+        const unsubscribeUrl = `${apiPublicUrl()}/api/unsubscribe/${token}`;
         await sendMissedReleasesEmail(user.email, releases, unsubscribeUrl);
         console.log(`[CRON] Email envoyé à l'utilisateur ${user.user_id} (${releases.length} sorties)`);
       } else {
