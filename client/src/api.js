@@ -148,8 +148,5 @@ export const getPublicReleases = (artistIds) =>
 export const getPublicArtistAlbums = (id) =>
   publicRequest(`artists/${encodeURIComponent(id)}/albums`, { method: 'GET' });
 
-export const importLastfm = (user) =>
-  publicRequest(`import/lastfm?user=${encodeURIComponent(user)}`, { method: 'GET' });
-
 export const importPlaylist = (url) =>
   publicRequest(`import/playlist?url=${encodeURIComponent(url)}`, { method: 'GET' });

@@ -45,7 +45,6 @@ const LegalPage = () => {
             </p>
             <ul className="list-disc list-inside space-y-2 pl-2">
               <li><strong className="text-white">Les identifiants Spotify de vos artistes</strong> et <strong className="text-white">vos recherches</strong>, pour récupérer les informations publiques du catalogue Spotify.</li>
-              <li><strong className="text-white">Votre pseudo Last.fm</strong>, si vous utilisez l’import Last.fm, pour récupérer vos artistes les plus écoutés via l’API Last.fm.</li>
               <li><strong className="text-white">Le lien d’une playlist Spotify publique</strong>, si vous utilisez l’import de playlist, pour en extraire les artistes.</li>
             </ul>
             <p className="mt-3">
@@ -71,7 +70,7 @@ const LegalPage = () => {
             <p className="mb-3">Vos données sont utilisées uniquement pour :</p>
             <ul className="list-disc list-inside space-y-2 pl-2">
               <li>Afficher votre calendrier de sorties musicales personnalisé.</li>
-              <li>Importer vos artistes depuis Last.fm ou une playlist Spotify publique, à votre demande.</li>
+              <li>Importer les artistes d’une playlist Spotify publique, à votre demande.</li>
               <li>Vous envoyer un e-mail hebdomadaire récapitulatif des nouvelles sorties de vos artistes suivis (uniquement si vous activez cette option).</li>
             </ul>
             <p className="mt-3">
@@ -97,8 +96,7 @@ const LegalPage = () => {
             <h3 className="text-xl font-bold text-[#f4ede0] mb-3">5. Services tiers</h3>
             <p>
               Sillon utilise l’<strong className="text-white">API Spotify</strong> pour récupérer les artistes et leurs
-              sorties musicales, et l’<strong className="text-white">API Last.fm</strong> pour l’import facultatif de vos
-              artistes les plus écoutés. Votre utilisation de Sillon est également soumise à la{" "}
+              sorties musicales. Votre utilisation de Sillon est également soumise à la{" "}
               <a
                 href="https://www.spotify.com/fr/legal/privacy-policy/"
                 target="_blank"
@@ -106,14 +104,6 @@ const LegalPage = () => {
                 className="text-[#f4ede0] hover:text-[#d9d1c3] underline"
               >
                 politique de confidentialité de Spotify
-              </a>{" "}et, si vous utilisez l’import Last.fm, à la{" "}
-              <a
-                href="https://www.last.fm/legal/privacy"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#f4ede0] hover:text-[#d9d1c3] underline"
-              >
-                politique de confidentialité de Last.fm
               </a>.
             </p>
           </section>

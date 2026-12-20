@@ -86,7 +86,6 @@ beforeEach(() => {
 afterEach(() => {
   axios.defaults.adapter = originalAdapter;
   vi.restoreAllMocks();
-  delete process.env.LASTFM_API_KEY;
 });
 
 describe('GET /api/public/search', () => {
@@ -571,133 +570,7 @@ describe('GET /api/public/import/playlist', () => {
   });
 });
 
-describe('GET /api/public/import/lastfm', () => {
-  const KEY = 'SECRET-LASTFM-KEY-123';
-  const lastfm = (names) => ok({ topartists: { artist: names.map((name) => ({ name })) } });
-  const isLastfm = (url) => url.includes('audioscrobbler');
-
-  function spotifyMatcher(map) {
-    return (url, p) => {
-      if (isLastfm(url)) return null;
-      const items = (map[p.q] || []).map(([i, n]) => ({ id: i, name: n }));
-      return ok({ artists: { items } });
-    };
-  }
-
-  beforeEach(() => {
-    process.env.LASTFM_API_KEY = KEY;
-  });
-
-  it('returns 503 when LASTFM_API_KEY is not set', async () => {
-    delete process.env.LASTFM_API_KEY;
-    const res = await request(createApp()).get('/api/public/import/lastfm?user=rj');
-    expect(res.status).toBe(503);
-    expect(calls).toHaveLength(0);
-  });
-
-  it.each([
-    ['missing', undefined],
-    ['too short', 'a'],
-    ['too long', 'a'.repeat(16)],
-    ['starts with digit', '1abc'],
-    ['illegal chars', 'ab cd'],
-    ['injection', 'a&method=x'],
-  ])('returns 400 for %s username', async (_n, user) => {
-    const r = request(createApp()).get('/api/public/import/lastfm');
-    const res = await (user === undefined ? r : r.query({ user }));
-    expect(res.status).toBe(400);
-    expect(calls).toHaveLength(0);
-  });
-
-  it('accepts boundary usernames (2 and 15 chars, with - and _)', async () => {
-    handler.get = async (u) => (isLastfm(u) ? lastfm([]) : ok({ artists: { items: [] } }));
-    for (const user of ['ab', 'a-b_c1234567890'.slice(0, 15)]) {
-      const res = await request(createApp()).get('/api/public/import/lastfm').query({ user });
-      expect(res.status).toBe(200);
-    }
-  });
-
-  it('returns 404 when Last.fm reports error 6', async () => {
-    handler.get = async () => ok({ error: 6, message: 'User not found' });
-    const res = await request(createApp()).get('/api/public/import/lastfm?user=ghost');
-    expect(res.status).toBe(404);
-  });
-
-  it('returns 502 on other Last.fm errors without leaking the key', async () => {
-    handler.get = async () => ok({ error: 10, message: `Invalid API key ${KEY}` });
-    const res = await request(createApp()).get('/api/public/import/lastfm?user=ghost');
-    expect(res.status).toBe(502);
-    expect(JSON.stringify(res.body)).not.toContain(KEY);
-  });
-
-  it('returns 502 on Last.fm network failure without leaking the key', async () => {
-    handler.get = async () => Object.assign(new Error(`fail ${KEY}`), { code: 'ECONNRESET' });
-    const res = await request(createApp()).get('/api/public/import/lastfm?user=ghost');
-    expect(res.status).toBe(502);
-    expect(JSON.stringify(res.body)).not.toContain(KEY);
-  });
-
-  it('matches names ignoring case/diacritics/spacing and lists the rest as unmatched', async () => {
-    handler.get = async (u, p) =>
-      isLastfm(u)
-        ? lastfm(['Rosalia', 'Nobody Known', '  Bjork  '])
-        : spotifyMatcher({
-            Rosalia: [[ID1, 'Rosalía']],
-            'Nobody Known': [[ID2, 'Somebody Else']],
-            '  Bjork  ': [['C'.repeat(22), 'BJÖRK']],
-          })(u, p);
-    const res = await request(createApp()).get('/api/public/import/lastfm?user=someone');
-    expect(res.status).toBe(200);
-    expect(res.body.artists.map((a) => a.name)).toEqual(['Rosalía', 'BJÖRK']);
-    expect(res.body.unmatched).toEqual(['Nobody Known']);
-  });
-
-  it('dedupes artists matched by several Last.fm names', async () => {
-    handler.get = async (u, p) =>
-      isLastfm(u)
-        ? lastfm(['Rosalia', 'ROSALÍA'])
-        : spotifyMatcher({ Rosalia: [[ID1, 'Rosalía']], 'ROSALÍA': [[ID1, 'Rosalía']] })(u, p);
-    const res = await request(createApp()).get('/api/public/import/lastfm?user=someone');
-    expect(res.body.artists).toHaveLength(1);
-    expect(res.body.unmatched).toEqual([]);
-  });
-
-  it('treats a failed Spotify match as unmatched instead of failing the import', async () => {
-    handler.get = async (u) => (isLastfm(u) ? lastfm(['Foo']) : st(500));
-    const res = await request(createApp()).get('/api/public/import/lastfm?user=someone');
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ artists: [], unmatched: ['Foo'] });
-  });
-
-  it('handles a single artist object and an empty list from Last.fm', async () => {
-    handler.get = async (u, p) =>
-      isLastfm(u) ? ok({ topartists: { artist: { name: 'Solo' } } }) : spotifyMatcher({ Solo: [[ID1, 'Solo']] })(u, p);
-    const res = await request(createApp()).get('/api/public/import/lastfm?user=someone');
-    expect(res.body.artists).toHaveLength(1);
-    catalog.__resetCaches();
-    handler.get = async () => ok({ topartists: {} });
-    const res2 = await request(createApp()).get('/api/public/import/lastfm?user=someone');
-    expect(res2.body).toEqual({ artists: [], unmatched: [] });
-  });
-
-  it('never exposes the API key in the response body and caches per user', async () => {
-    handler.get = async (u, p) => (isLastfm(u) ? lastfm(['Solo']) : spotifyMatcher({ Solo: [[ID1, 'Solo']] })(u, p));
-    const app = createApp();
-    const r1 = await request(app).get('/api/public/import/lastfm?user=Someone');
-    const n = calls.length;
-    const r2 = await request(app).get('/api/public/import/lastfm?user=someone');
-    expect(JSON.stringify(r1.body)).not.toContain(KEY);
-    expect(JSON.stringify(r2.body)).not.toContain(KEY);
-    expect(calls).toHaveLength(n);
-  });
-});
-
 describe('catalogService helpers', () => {
-  it('normalizeName strips diacritics, case and extra whitespace', () => {
-    expect(catalog.normalizeName('  Rosalía   DE  la ')).toBe('rosalia de la');
-    expect(catalog.normalizeName(null)).toBe('');
-  });
-
   it('isValidId only accepts 22 alphanumeric chars', () => {
     expect(catalog.isValidId(ID1)).toBe(true);
     expect(catalog.isValidId('a'.repeat(21))).toBe(false);

@@ -64,19 +64,4 @@ router.get('/public/import/playlist', async (req, res) => {
   }
 });
 
-router.get('/public/import/lastfm', async (req, res) => {
-  if (!process.env.LASTFM_API_KEY) {
-    return res.status(503).json({ error: 'Import Last.fm indisponible' });
-  }
-  const user = typeof req.query.user === 'string' ? req.query.user.trim() : '';
-  if (!catalog.LASTFM_USER_RE.test(user)) {
-    return res.status(400).json({ error: 'Nom d’utilisateur Last.fm invalide' });
-  }
-  try {
-    res.json(await catalog.importLastfm(user));
-  } catch (err) {
-    handleError(res, err);
-  }
-});
-
 module.exports = router;

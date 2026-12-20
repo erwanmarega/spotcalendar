@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { searchArtists, getPublicReleases, getPublicArtistAlbums, importLastfm, importPlaylist } from '../api';
+import { searchArtists, getPublicReleases, getPublicArtistAlbums, importPlaylist } from '../api';
 
 const ok = (body) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) });
 const fail = (status, body) => Promise.resolve({
@@ -35,12 +35,6 @@ describe('public (account-free) api', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/public/artists/a%2F..%2Fb/albums');
   });
 
-  it('importLastfm encodes the username', async () => {
-    fetchMock.mockReturnValue(ok({ artists: [] }));
-    await importLastfm('john doe&x=1');
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/public/import/lastfm?user=john%20doe%26x%3D1');
-  });
-
   it('importPlaylist encodes the url', async () => {
     fetchMock.mockReturnValue(ok({ artists: [] }));
     await importPlaylist('https://open.spotify.com/playlist/abc?si=1');
@@ -53,7 +47,6 @@ describe('public (account-free) api', () => {
     ['searchArtists', () => searchArtists('abc')],
     ['getPublicReleases', () => getPublicReleases(['a'])],
     ['getPublicArtistAlbums', () => getPublicArtistAlbums('a')],
-    ['importLastfm', () => importLastfm('u')],
     ['importPlaylist', () => importPlaylist('u')],
   ])('%s throws the server error message', async (_n, call) => {
     fetchMock.mockReturnValue(fail(404, { error: 'Utilisateur introuvable' }));

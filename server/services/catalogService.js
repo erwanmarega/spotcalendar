@@ -2,10 +2,8 @@ const axios = require('axios');
 
 const SPOTIFY_API = 'https://api.spotify.com/v1';
 const SPOTIFY_TOKEN_URL = 'https://accounts.spotify.com/api/token';
-const LASTFM_API = 'https://ws.audioscrobbler.com/2.0/';
 
 const ID_RE = /^[A-Za-z0-9]{22}$/;
-const LASTFM_USER_RE = /^[A-Za-z][A-Za-z0-9_-]{1,14}$/;
 
 const HOUR = 60 * 60 * 1000;
 const TTL = {
@@ -13,7 +11,6 @@ const TTL = {
   releases: 6 * HOUR,
   discography: 6 * HOUR,
   playlist: 10 * 60 * 1000,
-  lastfm: HOUR,
 };
 
 class CatalogError extends Error {
@@ -59,8 +56,6 @@ const caches = {
   releases: createCache(TTL.releases),
   discography: createCache(TTL.discography, 300),
   playlist: createCache(TTL.playlist, 300),
-  lastfm: createCache(TTL.lastfm),
-  match: createCache(TTL.lastfm),
 };
 
 // Concurrent identical cache misses share one promise
@@ -185,15 +180,6 @@ const CONCURRENCY = 5;
 
 function isValidId(id) {
   return typeof id === 'string' && ID_RE.test(id);
-}
-
-function normalizeName(name) {
-  return String(name || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, ' ');
 }
 
 function parsePlaylistId(input) {
@@ -405,93 +391,10 @@ async function importPlaylistUncached(playlistId) {
   return result;
 }
 
-async function fetchLastfmNames(user) {
-  let res;
-  try {
-    res = await axios.get(LASTFM_API, {
-      params: {
-        method: 'user.gettopartists',
-        user,
-        api_key: process.env.LASTFM_API_KEY,
-        format: 'json',
-        limit: 50,
-        period: '12month',
-      },
-      validateStatus: () => true,
-      timeout: REQUEST_TIMEOUT,
-    });
-  } catch (err) {
-    console.error('Erreur Last.fm:', err.code || err.message);
-    throw new CatalogError(502, 'Service Last.fm indisponible');
-  }
-  const data = res.data;
-  if (data && data.error === 6) throw new CatalogError(404, 'Utilisateur Last.fm introuvable');
-  if (res.status < 200 || res.status >= 300 || !data || data.error) {
-    console.error('Erreur Last.fm:', res.status, data?.error);
-    throw new CatalogError(502, 'Service Last.fm indisponible');
-  }
-  const list = data.topartists?.artist;
-  const arr = Array.isArray(list) ? list : list ? [list] : [];
-  return arr.map((a) => a.name).filter((n) => typeof n === 'string' && n.trim());
-}
-
-async function matchArtistName(name) {
-  const key = normalizeName(name);
-  const cached = caches.match.get(key);
-  if (cached !== undefined) return cached;
-  return dedupe('match', key, async () => {
-    const data = await spotifyGet('search', { type: 'artist', limit: 5, q: name });
-    const found = (data.artists?.items || []).find((a) => a && a.id && normalizeName(a.name) === key);
-    const dto = found ? toArtistDTO(found) : null;
-    caches.match.set(key, dto);
-    return dto;
-  });
-}
-
-function importLastfm(user) {
-  const cacheKey = user.toLowerCase();
-  const cached = caches.lastfm.get(cacheKey);
-  if (cached) return Promise.resolve(cached);
-  return dedupe('lastfm', cacheKey, () => importLastfmUncached(user, cacheKey));
-}
-
-async function importLastfmUncached(user, cacheKey) {
-  const names = await fetchLastfmNames(user);
-  let cooldownHit = false;
-  const matches = await mapPool(names, CONCURRENCY, async (name) => {
-    if (cooldownHit) return null;
-    try {
-      return await matchArtistName(name);
-    } catch (err) {
-      if (err.status === 503) cooldownHit = true;
-      return null;
-    }
-  });
-
-  if (cooldownHit) throw new CatalogError(503, COOLDOWN_MESSAGE);
-
-  const artists = [];
-  const unmatched = [];
-  const seen = new Set();
-  matches.forEach((dto, i) => {
-    if (!dto) unmatched.push(names[i]);
-    else if (!seen.has(dto.id)) {
-      seen.add(dto.id);
-      artists.push(dto);
-    }
-  });
-
-  const result = { artists, unmatched };
-  caches.lastfm.set(cacheKey, result);
-  return result;
-}
-
 module.exports = {
   CatalogError,
   ID_RE,
-  LASTFM_USER_RE,
   isValidId,
-  normalizeName,
   parsePlaylistId,
   toArtistDTO,
   toReleaseDTO,
@@ -499,6 +402,5 @@ module.exports = {
   getRecentReleases,
   getArtistDiscography,
   importPlaylist,
-  importLastfm,
   __resetCaches,
 };

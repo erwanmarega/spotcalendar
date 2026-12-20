@@ -3,11 +3,10 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 
 vi.mock('../api', () => ({
   searchArtists: vi.fn(),
-  importLastfm: vi.fn(),
   importPlaylist: vi.fn(),
 }));
 
-import { searchArtists, importLastfm, importPlaylist } from '../api';
+import { searchArtists, importPlaylist } from '../api';
 import ManageArtistsPanel from '../components/calendar/ManageArtistsPanel';
 import { GUEST_ARTISTS_MAX } from '../components/calendar/guestArtists';
 
@@ -35,10 +34,10 @@ afterEach(() => { vi.useRealTimers(); });
 describe('ManageArtistsPanel', () => {
   it('shows help tooltips on hover, focus and tap', () => {
     setup();
-    const btn = screen.getByRole('button', { name: 'Aide : Importer depuis Last.fm' });
+    const btn = screen.getByRole('button', { name: 'Aide : Importer une playlist publique' });
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     fireEvent.mouseEnter(btn.parentElement);
-    expect(screen.getByRole('tooltip')).toHaveTextContent('last.fm/user/');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('open.spotify.com/playlist/');
     expect(btn).toHaveAttribute('aria-describedby', screen.getByRole('tooltip').id);
     fireEvent.mouseLeave(btn.parentElement);
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
@@ -166,38 +165,29 @@ describe('ManageArtistsPanel', () => {
   });
 
   describe('imports', () => {
-    it('Last.fm success reports added and unmatched counts and merges artists', async () => {
-      importLastfm.mockResolvedValue({ artists: [art(1), art(2)], unmatched: ['x', 'y', 'z'] });
+    it('playlist import reports plural counts and merges artists', async () => {
+      importPlaylist.mockResolvedValue({ artists: [art(1), art(2)], total: 2 });
       const { props } = setup();
-      type('Importer depuis Last.fm', '  bob ');
-      fireEvent.submit(screen.getByLabelText('Importer depuis Last.fm').closest('form'));
+      type('Importer une playlist publique', '  https://open.spotify.com/playlist/abc ');
+      fireEvent.submit(screen.getByLabelText('Importer une playlist publique').closest('form'));
       await flush(0);
-      expect(importLastfm).toHaveBeenCalledWith('bob');
-      expect(screen.getByRole('status')).toHaveTextContent('2 artistes ajoutés · 3 non trouvés');
+      expect(importPlaylist).toHaveBeenCalledWith('https://open.spotify.com/playlist/abc');
+      expect(screen.getByRole('status')).toHaveTextContent('2 artistes ajoutés');
       expect(props.onChange.mock.calls[0][0]).toHaveLength(2);
     });
 
-    it('uses singular wording for one artist', async () => {
-      importLastfm.mockResolvedValue({ artists: [art(1)], unmatched: ['x'] });
-      setup();
-      type('Importer depuis Last.fm', 'bob');
-      fireEvent.submit(screen.getByLabelText('Importer depuis Last.fm').closest('form'));
-      await flush(0);
-      expect(screen.getByRole('status')).toHaveTextContent('1 artiste ajouté · 1 non trouvé');
-    });
-
-    it('Last.fm error shows the server message', async () => {
-      importLastfm.mockRejectedValue(new Error('Utilisateur Last.fm introuvable'));
+    it('playlist import error shows the server message', async () => {
+      importPlaylist.mockRejectedValue(new Error('Playlist introuvable ou privée'));
       const { props } = setup();
-      type('Importer depuis Last.fm', 'ghost');
-      fireEvent.submit(screen.getByLabelText('Importer depuis Last.fm').closest('form'));
+      type('Importer une playlist publique', 'https://open.spotify.com/playlist/abc');
+      fireEvent.submit(screen.getByLabelText('Importer une playlist publique').closest('form'));
       await flush(0);
-      expect(screen.getByRole('alert')).toHaveTextContent('Utilisateur Last.fm introuvable');
+      expect(screen.getByRole('alert')).toHaveTextContent('Playlist introuvable ou privée');
       expect(props.onChange).not.toHaveBeenCalled();
     });
 
     it('playlist import calls importPlaylist and shows the result', async () => {
-      importPlaylist.mockResolvedValue({ artists: [art(3)], unmatched: [] });
+      importPlaylist.mockResolvedValue({ artists: [art(3)], total: 1 });
       const { props } = setup();
       type('Importer une playlist publique', 'https://open.spotify.com/playlist/abc');
       fireEvent.submit(screen.getByLabelText('Importer une playlist publique').closest('form'));
@@ -208,7 +198,7 @@ describe('ManageArtistsPanel', () => {
     });
 
     it('explains when everything was already in the list', async () => {
-      importPlaylist.mockResolvedValue({ artists: [art(1)], unmatched: [] });
+      importPlaylist.mockResolvedValue({ artists: [art(1)], total: 1 });
       const { props } = setup({ artists: [art(1)] });
       type('Importer une playlist publique', 'https://open.spotify.com/playlist/abc');
       fireEvent.submit(screen.getByLabelText('Importer une playlist publique').closest('form'));
@@ -219,10 +209,10 @@ describe('ManageArtistsPanel', () => {
 
     it('ignores blank import input (submit disabled, no call)', async () => {
       setup();
-      type('Importer depuis Last.fm', '   ');
-      fireEvent.submit(screen.getByLabelText('Importer depuis Last.fm').closest('form'));
+      type('Importer une playlist publique', '   ');
+      fireEvent.submit(screen.getByLabelText('Importer une playlist publique').closest('form'));
       await flush(0);
-      expect(importLastfm).not.toHaveBeenCalled();
+      expect(importPlaylist).not.toHaveBeenCalled();
     });
   });
 

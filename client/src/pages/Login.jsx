@@ -250,7 +250,7 @@ const Login = () => {
               Commencer sans compte
             </button>
             <p style={{ fontSize:12, color:INK_M, textAlign:"center", marginTop:8, lineHeight:1.5 }}>
-              Ajoute tes artistes à la main, via Last.fm ou une playlist publique.
+              Ajoute tes artistes à la main ou importe une playlist publique.
             </p>
 
             <div aria-hidden="true" style={{ display:"flex", alignItems:"center", gap:12, margin:"20px 0 16px" }}>

@@ -17,7 +17,6 @@ vi.mock('../api', () => ({
   getPublicReleases: vi.fn(),
   getPublicArtistAlbums: vi.fn(),
   searchArtists: vi.fn(),
-  importLastfm: vi.fn(),
   importPlaylist: vi.fn(),
 }));
 

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useId } from "react";
 import PropTypes from "prop-types";
 import SpotifyAttribution from "../SpotifyAttribution";
 import { Avatar } from "./primitives";
-import { searchArtists, importLastfm, importPlaylist } from "../../api";
+import { searchArtists, importPlaylist } from "../../api";
 import { mergeArtists, removeArtist, GUEST_ARTISTS_MAX } from "./guestArtists";
 import { SURF, SURF2, SURF3, HAIR, HAIR2, INK, INK_S, INK_M, ACCENT, ACCENT_INK } from "./theme";
 
@@ -13,7 +13,6 @@ const ghostBtn = { background: "transparent", color: INK_S, fontWeight: 600, fon
 
 const HELP = {
   search: "Tape le nom d'un artiste (2 lettres minimum), puis clique sur « Ajouter ». Ses nouvelles sorties apparaîtront dans ton calendrier.",
-  lastfm: "Ton nom d'utilisateur Last.fm, celui de l'adresse last.fm/user/ton-pseudo. On importe tes 50 artistes les plus écoutés sur les 12 derniers mois. Astuce : relie Spotify à Last.fm dans tes réglages Last.fm pour que ton écoute y soit enregistrée.",
   playlist: "Le lien d'une playlist Spotify publique : dans Spotify, « Partager » puis « Copier le lien » (open.spotify.com/playlist/…). On ajoute les artistes de ses 500 premiers titres, 200 artistes max. Les playlists privées ou générées par Spotify (Daily Mix, Discover Weekly…) ne fonctionnent pas.",
 };
 
@@ -59,10 +58,8 @@ const ImportForm = ({ label, help, placeholder, buttonLabel, onSubmit, onResult 
     try {
       const data = await onSubmit(v);
       const { added, skipped } = onResult(data.artists || []);
-      const unmatched = data.unmatched?.length || 0;
       const parts = [`${added} artiste${added > 1 ? "s" : ""} ajouté${added > 1 ? "s" : ""}`];
-      if (unmatched) parts.push(`${unmatched} non trouvé${unmatched > 1 ? "s" : ""}`);
-      if (skipped && added === 0 && !unmatched) parts.push("déjà dans ta liste ou limite atteinte");
+      if (skipped && added === 0) parts.push("déjà dans ta liste ou limite atteinte");
       setFeedback({ ok: true, text: parts.join(" · ") });
     } catch (err) {
       setFeedback({ ok: false, text: err.message || "Import impossible." });
@@ -209,13 +206,6 @@ const ManageArtistsPanel = ({ open, onClose, artists, onChange, isMobile = false
                 })}
               </ul>
             )}
-          </section>
-
-          <section>
-            <ImportForm
-              label="Importer depuis Last.fm" help={HELP.lastfm} placeholder="Ton pseudo Last.fm" buttonLabel="Importer"
-              onSubmit={importLastfm} onResult={merge}
-            />
           </section>
 
           <section>
