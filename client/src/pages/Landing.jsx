@@ -67,7 +67,7 @@ const Landing = () => {
         }}
       >
         <div className="sc-container h-full flex items-center justify-between">
-          <button type="button" onClick={() => window.scrollTo({ top: 0 })} aria-label="SpotCalendar, retour en haut">
+          <button type="button" onClick={() => window.scrollTo({ top: 0 })} aria-label="Sillon, retour en haut">
             <Wordmark />
           </button>
           <nav aria-label="Navigation principale" className="flex items-center gap-7 text-[14.5px] text-[var(--ink-s)]">

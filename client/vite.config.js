@@ -13,10 +13,10 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       manifest: {
-        name: "SpotCalendar",
-        short_name: "SpotCalendar",
+        name: "Sillon",
+        short_name: "Sillon",
         description: "Calendrier de sorties de tes artistes Spotify",
-        theme_color: "#1DB954",
+        theme_color: "#0c0b0a",
         background_color: "#121212",
         display: "standalone",
         start_url: "/",

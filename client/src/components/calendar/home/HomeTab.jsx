@@ -3,7 +3,7 @@ import HeroRelease from "./HeroRelease";
 import JustReleasedRow from "./JustReleasedRow";
 import UpcomingList from "./UpcomingList";
 import { getFocusRelease, getJustReleased, groupUpcoming, countThisWeek, isNewSince, getDaysLabel } from "../helpers";
-import { INK, INK_M, INK_S, SURF3, PEACH, GREEN } from "../theme";
+import { INK, INK_M, INK_S, SURF3, PEACH, ACCENT } from "../theme";
 
 const Skeleton = ({ isMobile }) => (
   <div aria-busy="true" aria-label="Chargement des sorties" style={{ display: "flex", flexDirection: "column", gap: 28 }}>
@@ -71,7 +71,7 @@ const HomeTab = ({ releases, topArtists, today, lastVisit, loading, isMobile, us
       <div>
         <button type="button" onClick={onOpenCalendar}
           style={{ background: "none", border: "none", padding: "6px 0", color: INK_M, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}
-          onMouseEnter={(e) => { e.currentTarget.style.color = GREEN; }}
+          onMouseEnter={(e) => { e.currentTarget.style.color = ACCENT; }}
           onMouseLeave={(e) => { e.currentTarget.style.color = INK_M; }}>
           Voir le calendrier complet →
         </button>

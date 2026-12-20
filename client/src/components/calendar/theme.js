@@ -8,18 +8,23 @@ export const INK     = "#f4ede0";
 export const INK_S   = "#c9bfa9";
 export const INK_M   = "#7c7468";
 export const INK_F   = "#4a443c";
-export const GREEN   = "#1db954";
-export const PEACH   = "#f0c294";
+export const PEACH   = INK; // legacy name: the app is monochrome, no warm accent
+// Monochrome identity: the accent is the ink color itself; covers bring the color.
+export const ACCENT     = INK;
+export const ACCENT_INK = BG;
+// Official Spotify Green: reserved for Spotify-branded actions only (open/login/attribution), never for app chrome.
+export const SPOTIFY_GREEN = "#1ED760";
+export const GREEN = SPOTIFY_GREEN; // deprecated alias, kept for compatibility
 
 const COVER_GRADS = [
-  "linear-gradient(135deg,#f0c294,#8b4a2f)",
-  "linear-gradient(135deg,#b4a4d6,#4a3a78)",
-  "linear-gradient(135deg,#e89aa3,#8b3a45)",
-  "linear-gradient(135deg,#91b6d1,#2c5478)",
-  "linear-gradient(135deg,#e8b864,#8a6420)",
-  "linear-gradient(135deg,#c98a55,#5c2f15)",
-  "linear-gradient(135deg,#2a2622,#c98a55)",
-  "linear-gradient(135deg,#4a443c,#1a1814)",
+  "linear-gradient(135deg,#3a3631,#161412)",
+  "linear-gradient(135deg,#4a4540,#1d1a17)",
+  "linear-gradient(135deg,#2f2b27,#0c0b0a)",
+  "linear-gradient(135deg,#55504a,#26221d)",
+  "linear-gradient(135deg,#26221d,#4a4540)",
+  "linear-gradient(135deg,#423d37,#161412)",
+  "linear-gradient(135deg,#1d1a17,#3a3631)",
+  "linear-gradient(135deg,#5e5851,#2a2622)",
 ];
 
 export const getGrad = (seed) => {

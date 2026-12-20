@@ -56,7 +56,7 @@ const HeroSection = ({ isLoggedIn, onSpotify, onDeezer, onDemo }) => {
               <span className="sc-serif">dans ton calendrier.</span>
             </h1>
             <p className="hero__sub">
-              SpotCalendar synchronise ta bibliothèque Spotify et te prévient dès qu&apos;un album, un single ou un EP de
+              Sillon synchronise ta bibliothèque Spotify et te prévient dès qu&apos;un album, un single ou un EP de
               tes artistes sort. Plus aucune sortie manquée.
             </p>
             <AuthCtas
@@ -96,7 +96,10 @@ const HeroSection = ({ isLoggedIn, onSpotify, onDeezer, onDemo }) => {
                 <div className="hero__feat-meta">
                   {FEATURED.artist} · {FEATURED.type}
                 </div>
-                <div className="hero__pill">▶ Écouter</div>
+                <div className="hero__pill">
+                  <img src="/brand/spotify-icon-black.svg" width={21} height={20} alt="" />
+                  Écouter sur Spotify
+                </div>
               </div>
               <div className="hero__week">
                 <div className="hero__week-head">

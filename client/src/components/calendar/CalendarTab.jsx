@@ -1,163 +1,126 @@
+import { useMemo, useState } from "react";
 import PropTypes from "prop-types";
-import MonthView from "./views/MonthView";
-import WeekView from "./views/WeekView";
-import AgendaView from "./views/AgendaView";
-import { BG, SURF2, SURF3, HAIR, INK, INK_S, INK_M } from "./theme";
+import DayPanel, { CAL_STYLES } from "./DayPanel";
+import MonthGrid, { GridSkeleton, dayKey } from "./views/MonthGrid";
+import ListView from "./views/ListView";
+import { BG, SURF2, HAIR, INK, INK_S, INK_M, PEACH } from "./theme";
 
-const CalendarTab = ({
-  isMobile,
-  chargementCalendrier, upcomingThisMonth,
-  vue, setVue, moisActuel, setMoisActuel, moisPrecedent, moisSuivant, allerAujourdHui, aujourdHui,
-  filtreOuvert, setFiltreOuvert, filtreType, setFiltreType,
-  joursSemaine, genererJours, sortiesGlobales, nextRelease, onSelectEvents,
-  debutSemaineVue, agendaGroups,
-}) => {
-  const reculer = () => vue==="semaine" ? setMoisActuel(m=>m.subtract(7,"day")) : moisPrecedent();
-  const avancer = () => vue==="semaine" ? setMoisActuel(m=>m.add(7,"day")) : moisSuivant();
-  const labelPeriode = vue==="semaine"
-    ? `${moisActuel.startOf("week").format("D")} – ${moisActuel.endOf("week").format("D MMM YYYY")}`
-    : moisActuel.format("MMMM YYYY");
+const TYPE_FILTERS = [["tous", "Tout"], ["album", "Albums"], ["single", "Singles"]];
+const VIEWS = [["mois", "Mois"], ["liste", "Liste"]];
+
+const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const groupByDay = (list) => {
+  const map = {};
+  list.forEach((r) => { (map[dayKey(r.date)] ||= []).push(r); });
+  return map;
+};
+
+const pickDefaultDay = (month, byDay, today) => {
+  const inToday = month.isSame(today, "month");
+  const start = inToday ? today.startOf("day") : month.startOf("month");
+  for (let d = start; d.isSame(month, "month"); d = d.add(1, "day")) {
+    if (byDay[dayKey(d)]?.length) return d;
+  }
+  return inToday ? today.startOf("day") : month.startOf("month");
+};
+
+const Chevron = ({ dir }) => (
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={dir === "left" ? "m8.5 3.5-3.5 3.5 3.5 3.5" : "m5.5 3.5 3.5 3.5-3.5 3.5"} />
+  </svg>
+);
+Chevron.propTypes = { dir: PropTypes.string.isRequired };
+
+const pill = (active) => ({
+  padding: "6px 14px", borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: "pointer",
+  border: `1px solid ${active ? INK : HAIR}`, background: active ? INK : "transparent", color: active ? BG : INK_S,
+});
+
+const CalendarTab = ({ releases, today, isMobile, loading, onListen }) => {
+  const [month, setMonth] = useState(today.startOf("month"));
+  const [view, setView] = useState("mois");
+  const [typeFilter, setTypeFilter] = useState("tous");
+  const [selectedDay, setSelectedDay] = useState(null);
+
+  const filtered = useMemo(
+    () => (releases || []).filter((r) => typeFilter === "tous" || r.type === typeFilter),
+    [releases, typeFilter],
+  );
+  const byDay = useMemo(() => groupByDay(filtered), [filtered]);
+  const monthReleases = useMemo(() => filtered.filter((r) => r.date.isSame(month, "month")), [filtered, month]);
+
+  const effectiveDay = selectedDay && selectedDay.isSame(month, "month") ? selectedDay : pickDefaultDay(month, byDay, today);
+  const dayReleases = byDay[dayKey(effectiveDay)] || [];
+
+  const goMonth = (m) => { setMonth(m.startOf("month")); setSelectedDay(null); };
+  const goToday = () => goMonth(today);
+
+  const nav = (dir, label) => (
+    <button type="button" className="cal-ghost cal-focus" aria-label={label} onClick={() => goMonth(month.add(dir === "left" ? -1 : 1, "month"))}
+      style={{ width: 36, height: 36, borderRadius: "50%", border: `1px solid ${HAIR}`, background: SURF2, display: "grid", placeItems: "center", color: INK_S, cursor: "pointer" }}>
+      <Chevron dir={dir} />
+    </button>
+  );
+
+  const monthWord = capitalize(month.format("MMMM"));
+  const showSkeleton = loading && (!releases || releases.length === 0);
 
   return (
-    <>
-      <div style={{ marginBottom:22 }}>
-        {!isMobile && (
-          <div style={{ display:"flex", alignItems:"flex-end", justifyContent:"space-between", gap:24, marginBottom:0 }}>
-            <div>
-              <h1 style={{ fontFamily:'"Fraunces",serif', fontSize:28, fontWeight:400, margin:"0 0 4px", letterSpacing:"-0.02em" }}>
-                Calendrier
-              </h1>
-              <p style={{ fontSize:13.5, color:INK_M, margin:0 }}>
-                {chargementCalendrier
-                  ? "Chargement des sorties…"
-                  : upcomingThisMonth > 0
-                  ? `${upcomingThisMonth} sortie${upcomingThisMonth>1?"s":""} à venir ce mois-ci.`
-                  : "Aucune sortie à venir ce mois-ci."}
-              </p>
-            </div>
-            <div style={{ display:"flex", alignItems:"center", gap:12, flexShrink:0 }}>
-              <button type="button" aria-label="Période précédente" onClick={reculer} style={{ width:34, height:34, borderRadius:"50%", border:`1px solid ${HAIR}`, background:SURF2, display:"grid", placeItems:"center", color:INK_S, cursor:"pointer" }}>
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m8.5 3.5-3.5 3.5 3.5 3.5"/></svg>
-              </button>
-              <span style={{ fontFamily:'"Fraunces",serif', fontSize:22, fontWeight:400, color:INK, padding:"0 12px", letterSpacing:"-0.01em", textTransform:"capitalize" }}>
-                {labelPeriode}
-              </span>
-              <button type="button" aria-label="Période suivante" onClick={avancer} style={{ width:34, height:34, borderRadius:"50%", border:`1px solid ${HAIR}`, background:SURF2, display:"grid", placeItems:"center", color:INK_S, cursor:"pointer" }}>
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m5.5 3.5 3.5 3.5-3.5 3.5"/></svg>
-              </button>
-              <button onClick={allerAujourdHui} style={{ padding:"8px 16px", background:INK, color:BG, borderRadius:999, fontSize:12, fontWeight:600, border:"none", cursor:"pointer" }}>
-                {"Aujourd'hui"}
-              </button>
-            </div>
-          </div>
-        )}
-        {isMobile && (
-          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:8 }}>
-            <button type="button" aria-label="Période précédente" onClick={reculer} style={{ width:34, height:34, borderRadius:"50%", border:`1px solid ${HAIR}`, background:SURF2, display:"grid", placeItems:"center", color:INK_S, cursor:"pointer", flexShrink:0 }}>
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m8.5 3.5-3.5 3.5 3.5 3.5"/></svg>
-            </button>
-            <div style={{ textAlign:"center" }}>
-              <span style={{ fontFamily:'"Fraunces",serif', fontSize:20, fontWeight:400, color:INK, letterSpacing:"-0.01em", textTransform:"capitalize", display:"block" }}>
-                {vue==="semaine"
-                  ? `${moisActuel.startOf("week").format("D")} – ${moisActuel.endOf("week").format("D MMM")}`
-                  : moisActuel.format("MMMM YYYY")}
-              </span>
-            </div>
-            <button type="button" aria-label="Période suivante" onClick={avancer} style={{ width:34, height:34, borderRadius:"50%", border:`1px solid ${HAIR}`, background:SURF2, display:"grid", placeItems:"center", color:INK_S, cursor:"pointer", flexShrink:0 }}>
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m5.5 3.5 3.5 3.5-3.5 3.5"/></svg>
+    <section aria-label="Calendrier des sorties">
+      <style>{CAL_STYLES}</style>
+      <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", justifyContent: "space-between", gap: 16, marginBottom: 22 }}>
+        <div>
+          <h1 style={{ fontFamily: '"Fraunces",serif', fontWeight: 400, fontSize: isMobile ? 30 : 44, lineHeight: 1.05, margin: "0 0 14px", letterSpacing: "-0.02em", color: INK }}>
+            <em style={{ color: PEACH }}>{monthWord}</em> {month.format("YYYY")}
+          </h1>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {nav("left", "Mois précédent")}
+            {nav("right", "Mois suivant")}
+            <button type="button" className="cal-ghost cal-focus" onClick={goToday} style={{ padding: "8px 16px", borderRadius: 999, border: `1px solid ${HAIR}`, background: "transparent", color: INK_S, fontSize: 13, cursor: "pointer" }}>
+              Aujourd&apos;hui
             </button>
           </div>
-        )}
-      </div>
-
-      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:20, gap:12 }}>
-        <div style={{ display:"inline-flex", alignItems:"center", background:SURF2, border:`1px solid ${HAIR}`, borderRadius:999, padding:4, gap:2 }}>
-          {[{id:"mois",label:"Mois"},{id:"semaine",label:"Semaine"},{id:"agenda",label:"Agenda"}].map(({id,label}) => (
-            <button key={id} onClick={() => setVue(id)} style={{
-              padding: isMobile ? "5px 12px" : "6px 16px", borderRadius:999, fontSize:13, fontWeight:600, cursor:"pointer", border:"none", outline:"none",
-              background: vue===id ? INK : "transparent",
-              color:      vue===id ? BG  : INK_M,
-              transition:"all .15s",
-            }}>{label}</button>
-          ))}
         </div>
-
-        <div style={{ position:"relative" }}>
-          <button onClick={() => setFiltreOuvert(f=>!f)} style={{
-            display:"flex", alignItems:"center", gap:8, padding:"8px 16px",
-            background: filtreOuvert ? SURF3 : SURF2,
-            border:`1px solid ${HAIR}`, borderRadius:999, fontSize:13, fontWeight:500,
-            color: filtreOuvert ? INK : INK_S, cursor:"pointer", outline:"none", transition:"all .15s",
-          }}>
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M1 3h12M3 7h8M5 11h4"/></svg>
-            {!isMobile && "Filtrer"}
-          </button>
-          {filtreOuvert && (
-            <>
-              <div style={{ position:"fixed", inset:0, zIndex:19 }} onClick={() => setFiltreOuvert(false)}/>
-              <div style={{ position:"absolute", right:0, top:"calc(100% + 8px)", background:"#161412", border:`1px solid ${HAIR}`, borderRadius:14, padding:16, zIndex:20, minWidth:200, boxShadow:"0 8px 32px rgba(0,0,0,.5)" }}>
-                <p style={{ fontSize:10.5, fontWeight:700, color:INK_M, margin:"0 0 10px", textTransform:"uppercase", letterSpacing:"0.08em" }}>Type</p>
-                <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
-                  {[["tous","Tous"],["album","Albums"],["single","Singles"],["compilation","Compilations"]].map(([v,l]) => (
-                    <button key={v} onClick={() => { setFiltreType(v); setFiltreOuvert(false); }} style={{
-                      padding:"5px 12px", borderRadius:999, fontSize:12, fontWeight:500, cursor:"pointer", border:`1px solid ${filtreType===v ? INK : HAIR}`, outline:"none",
-                      background: filtreType===v ? INK : SURF2,
-                      color:      filtreType===v ? BG  : INK_S,
-                    }}>{l}</button>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
+        <div style={{ display: "flex", flexDirection: isMobile ? "row" : "column", alignItems: isMobile ? "center" : "flex-end", justifyContent: "space-between", gap: 12 }}>
+          <div style={{ display: "inline-flex", background: SURF2, border: `1px solid ${HAIR}`, borderRadius: 999, padding: 4, gap: 2 }}>
+            {VIEWS.map(([id, label]) => (
+              <button key={id} type="button" className="cal-focus" aria-pressed={view === id} onClick={() => setView(id)}
+                style={{ padding: "6px 16px", borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: "pointer", border: "none", background: view === id ? INK : "transparent", color: view === id ? BG : INK_M }}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: "flex", gap: 6 }}>
+            {TYPE_FILTERS.map(([id, label]) => (
+              <button key={id} type="button" className="cal-focus" aria-pressed={typeFilter === id} onClick={() => setTypeFilter(id)} style={pill(typeFilter === id)}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {vue === "mois" && (
-        <MonthView
-          joursSemaine={joursSemaine} isMobile={isMobile} genererJours={genererJours}
-          moisActuel={moisActuel} aujourdHui={aujourdHui} artisteChoisi={null}
-          toutesSorties={sortiesGlobales} sortiesGlobales={sortiesGlobales}
-          nextRelease={nextRelease} onSelectEvents={onSelectEvents}
-        />
+      {showSkeleton ? (
+        <GridSkeleton isMobile={isMobile} />
+      ) : view === "liste" ? (
+        <ListView releases={monthReleases} today={today} isMobile={isMobile} onListen={onListen} onNextMonth={() => goMonth(month.add(1, "month"))} />
+      ) : (
+        <div style={{ display: isMobile ? "block" : "grid", gridTemplateColumns: "minmax(0, 65fr) minmax(0, 35fr)", gap: 24, alignItems: "start" }}>
+          <MonthGrid month={month} today={today} selectedDay={effectiveDay} byDay={byDay} isMobile={isMobile} onSelect={setSelectedDay} />
+          <DayPanel day={effectiveDay} releases={dayReleases} today={today} isMobile={isMobile} month={month} monthReleases={monthReleases} onListen={onListen} />
+        </div>
       )}
-
-      {vue === "semaine" && (
-        <WeekView
-          debutSemaineVue={debutSemaineVue} aujourdHui={aujourdHui}
-          joursSemaine={joursSemaine} sortiesGlobales={sortiesGlobales}
-        />
-      )}
-
-      {vue === "agenda" && (
-        <AgendaView agendaGroups={agendaGroups} aujourdHui={aujourdHui} isMobile={isMobile} />
-      )}
-    </>
+    </section>
   );
 };
 
 CalendarTab.propTypes = {
-  isMobile: PropTypes.bool.isRequired,
-  chargementCalendrier: PropTypes.bool.isRequired,
-  upcomingThisMonth: PropTypes.number.isRequired,
-  vue: PropTypes.string.isRequired,
-  setVue: PropTypes.func.isRequired,
-  moisActuel: PropTypes.object.isRequired,
-  setMoisActuel: PropTypes.func.isRequired,
-  moisPrecedent: PropTypes.func.isRequired,
-  moisSuivant: PropTypes.func.isRequired,
-  allerAujourdHui: PropTypes.func.isRequired,
-  aujourdHui: PropTypes.object.isRequired,
-  filtreOuvert: PropTypes.bool.isRequired,
-  setFiltreOuvert: PropTypes.func.isRequired,
-  filtreType: PropTypes.string.isRequired,
-  setFiltreType: PropTypes.func.isRequired,
-  joursSemaine: PropTypes.array.isRequired,
-  genererJours: PropTypes.array.isRequired,
-  sortiesGlobales: PropTypes.array.isRequired,
-  nextRelease: PropTypes.object,
-  onSelectEvents: PropTypes.func.isRequired,
-  debutSemaineVue: PropTypes.object.isRequired,
-  agendaGroups: PropTypes.array.isRequired,
+  releases: PropTypes.array.isRequired,
+  today: PropTypes.object.isRequired,
+  isMobile: PropTypes.bool,
+  loading: PropTypes.bool,
+  onListen: PropTypes.func,
 };
 
 export default CalendarTab;

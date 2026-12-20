@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import { SURF2, HAIR2, INK, INK_M, BG, GREEN } from "./theme";
+import { SURF2, HAIR2, INK, INK_M, BG, ACCENT } from "./theme";
 
 const Icon = ({ children }) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink:0 }}>
@@ -69,7 +69,7 @@ export const BottomNav = ({ ongletActif, setOngletActif }) => (
           type="button"
           onClick={() => setOngletActif(id)}
           aria-current={actif ? "page" : undefined}
-          style={{ flex:1, minHeight:48, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:3, padding:"8px 0", color:actif?GREEN:INK_M, background:"none", border:"none", cursor:"pointer", fontSize:10.5, fontWeight:actif?600:400 }}
+          style={{ flex:1, minHeight:48, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:3, padding:"8px 0", color:actif?ACCENT:INK_M, background:"none", border:"none", cursor:"pointer", fontSize:10.5, fontWeight:actif?600:400 }}
         >
           {icon}
           <span>{label}</span>

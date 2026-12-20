@@ -135,11 +135,9 @@ const artistes = [
 ];
 
 const artistesProps = (over = {}) => ({
-  artistes, artisteChoisi: null, chargement: false, sortiesFiltreesEtTriees: [],
-  filtreType: 'tous', setFiltreType: vi.fn(), filtrePeriode: 6, setFiltrePeriode: vi.fn(),
-  triHistorique: 'date-desc', setTriHistorique: vi.fn(), onBack: vi.fn(), onSelectArtiste: vi.fn(),
-  handleSpotifyLinkClick: vi.fn(),
-  donneesGenres: { labels: ['rock', 'rap'], datasets: [] }, artistReleaseTagMap: {}, ...over,
+  artistes, artisteChoisi: null, chargement: false, artistReleases: [],
+  donneesGenres: { labels: ['rock', 'rap'], datasets: [] }, artistReleaseTagMap: {}, today, isMobile: false,
+  onSelectArtiste: vi.fn(), onBack: vi.fn(), onListen: vi.fn(), ...over,
 });
 
 describe('ArtistesTab', () => {
@@ -176,31 +174,59 @@ describe('ArtistesTab', () => {
     expect(screen.getByText("Aujourd'hui")).toBeInTheDocument();
   });
 
-  it('detail mode: back button calls onBack', async () => {
+  it('sorts artists with an upcoming release first, then A→Z, by default', () => {
+    render(<ArtistesTab {...artistesProps({ artistReleaseTagMap: { Charlie: { diff: 2, date: today.add(2, 'day') } } })} />);
+    const names = screen.getAllByText(/^(Alpha|Bravo|Charlie)$/).map((n) => n.textContent);
+    expect(names).toEqual(['Charlie', 'Alpha', 'Bravo']);
+    expect(screen.getByRole('button', { name: "Prochaines sorties d'abord" })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('A→Z sort ignores upcoming releases and orders alphabetically (accent/case insensitive)', async () => {
+    const list = [{ id: '1', name: 'zed', genres: [] }, { id: '2', name: 'Émile', genres: [] }, { id: '3', name: 'Bob', genres: [] }];
+    render(<ArtistesTab {...artistesProps({ artistes: list, artistReleaseTagMap: { zed: { diff: 1, date: today.add(1, 'day') } } })} />);
+    await userEvent.click(screen.getByRole('button', { name: 'A→Z' }));
+    expect(screen.getByRole('button', { name: 'A→Z' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getAllByText(/^(zed|Émile|Bob)$/).map((n) => n.textContent)).toEqual(['Bob', 'Émile', 'zed']);
+  });
+
+  it('pluralizes the count for a single artist', () => {
+    render(<ArtistesTab {...artistesProps({ artistes: [artistes[0]] })} />);
+    expect(screen.getByText('1 artiste suivi')).toBeInTheDocument();
+  });
+
+  it('detail mode: shows the profile (h1) and back button calls onBack', async () => {
     const props = artistesProps({ artisteChoisi: artistes[0] });
     render(<ArtistesTab {...props} />);
-    expect(screen.getByRole('heading', { name: 'Alpha' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Retour aux artistes' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Alpha' })).toBeInTheDocument();
+    expect(screen.queryByText('Tes artistes', { selector: 'h1' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Tes artistes/ }));
     expect(props.onBack).toHaveBeenCalledTimes(1);
   });
 
-  it('detail mode: renders release cards', () => {
-    const sorties = [mk(1, -5, { titre: 'Album Un' }), mk(2, -9, { titre: 'Single Deux', type: 'single' })];
-    render(<ArtistesTab {...artistesProps({ artisteChoisi: artistes[0], sortiesFiltreesEtTriees: sorties })} />);
-    expect(screen.getByText('Album Un')).toBeInTheDocument();
-    expect(screen.getByText('Single Deux').closest('a')).toHaveAttribute('href', 'https://open.spotify.com/album/2');
-  });
-
-  it('detail mode: shows empty state without releases', () => {
-    render(<ArtistesTab {...artistesProps({ artisteChoisi: artistes[0] })} />);
-    expect(screen.getByText('Aucune sortie pour ces filtres.')).toBeInTheDocument();
-  });
-
-  it('detail mode: forwards filter changes', async () => {
-    const props = artistesProps({ artisteChoisi: artistes[0] });
+  it('detail mode: renders release cards linking to Spotify and calls onListen', async () => {
+    const sorties = [mk(1, -5, { titre: 'Album Un' }), mk(2, -9, { titre: 'Single Deux', type: 'single', groupe: 'single' })];
+    const props = artistesProps({ artisteChoisi: artistes[0], artistReleases: sorties });
     render(<ArtistesTab {...props} />);
-    await userEvent.selectOptions(screen.getByLabelText('Période'), '12');
-    expect(props.setFiltrePeriode).toHaveBeenCalledWith(12);
+    const card = screen.getByText('Single Deux').closest('a');
+    expect(card).toHaveAttribute('href', 'https://open.spotify.com/album/2');
+    expect(card).toHaveAttribute('target', '_blank');
+    await userEvent.click(card);
+    expect(props.onListen).toHaveBeenCalledWith('Single Deux');
+  });
+
+  it('detail mode: shows an empty state without releases', () => {
+    render(<ArtistesTab {...artistesProps({ artisteChoisi: artistes[0] })} />);
+    expect(screen.getByText('Aucune sortie trouvée pour cet artiste.')).toBeInTheDocument();
+    expect(screen.getByText(/Pas de sortie annoncée/)).toBeInTheDocument();
+  });
+
+  it('detail mode: discography filter chips narrow the cards', async () => {
+    const sorties = [mk(1, -5, { titre: 'Album Un' }), mk(2, -9, { titre: 'Single Deux', type: 'single', groupe: 'single' })];
+    render(<ArtistesTab {...artistesProps({ artisteChoisi: artistes[0], artistReleases: sorties })} />);
+    await userEvent.click(screen.getByRole('button', { name: /^Singles/ }));
+    const disco = screen.getByRole('region', { name: 'Discographie' });
+    expect(within(disco).getByText('Single Deux')).toBeInTheDocument();
+    expect(within(disco).queryByText('Album Un')).not.toBeInTheDocument();
   });
 });
 

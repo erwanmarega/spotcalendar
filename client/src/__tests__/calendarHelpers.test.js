@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import 'dayjs/locale/fr';
 import {
   getFocusRelease, getJustReleased, groupUpcoming, countThisWeek,
-  isNewSince, getDaysLabel, getReleaseTag, typeLabel,
+  isNewSince, getDaysLabel, getReleaseTag, typeLabel, safeSpotifyUrl,
 } from '../components/calendar/helpers';
 
 // Thursday 2026-12-17 15:00 (week: Mon 14 -> Sun 20)
@@ -176,5 +176,17 @@ describe('legacy helpers', () => {
     expect(typeLabel('album')).toBe('Album');
     expect(typeLabel('single')).toBe('Single');
     expect(typeLabel('compilation')).toBe('EP');
+  });
+});
+
+describe('safeSpotifyUrl', () => {
+  it('keeps https Spotify links', () => {
+    expect(safeSpotifyUrl('https://open.spotify.com/album/abc')).toBe('https://open.spotify.com/album/abc');
+    expect(safeSpotifyUrl('https://spotify.link/xyz')).toBe('https://spotify.link/xyz');
+  });
+  it('neutralises anything else to "#"', () => {
+    ['javascript:alert(1)', 'http://open.spotify.com/a', 'https://evil.com/open.spotify.com',
+      'https://open.spotify.com.evil.com/', 'data:text/html,x', '#', '', undefined, null]
+      .forEach((u) => expect(safeSpotifyUrl(u)).toBe('#'));
   });
 });

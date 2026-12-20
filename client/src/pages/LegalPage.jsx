@@ -12,29 +12,49 @@ const LegalPage = () => {
           className="flex items-center gap-3 hover:opacity-80 transition-opacity"
         >
           <img src={logo} alt="Logo" className="w-10 h-10" />
-          <h1 className="text-xl md:text-2xl font-extrabold tracking-tight">Spotcalendar</h1>
+          <h1 className="text-xl md:text-2xl font-extrabold tracking-tight">Sillon</h1>
         </button>
       </header>
 
       <main className="max-w-3xl mx-auto px-4 md:px-8 pt-32 pb-16">
-        <h2 className="text-4xl font-extrabold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-white to-green-400">
+        <h2 className="text-4xl font-extrabold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-white to-[#f4ede0]">
           Politique de confidentialité
         </h2>
-        <p className="text-gray-400 text-sm mb-10">Dernière mise à jour : avril 2026</p>
+        <p className="text-gray-400 text-sm mb-10">Dernière mise à jour : décembre 2026</p>
 
         <div className="space-y-8 text-gray-300 text-base leading-relaxed">
 
           <section>
-            <h3 className="text-xl font-bold text-green-400 mb-3">1. Introduction</h3>
+            <h3 className="text-xl font-bold text-[#f4ede0] mb-3">1. Introduction</h3>
             <p>
-              Spotcalendar (<strong className="text-white">www.spotcalendar.fr</strong>) est une application web gratuite
-              qui vous permet de visualiser les nouvelles sorties musicales de vos artistes Spotify suivis dans un
-              calendrier. Cette politique explique quelles données nous collectons, comment nous les utilisons et vos droits.
+              Sillon (<strong className="text-white">www.spotcalendar.fr</strong>) est une application web gratuite
+              qui vous permet de visualiser les nouvelles sorties musicales de vos artistes dans un calendrier. Vous pouvez
+              l’utiliser <strong className="text-white">sans compte</strong> ou en vous connectant avec Spotify. Cette
+              politique explique quelles données nous traitons dans chaque cas, comment nous les utilisons et vos droits.
             </p>
           </section>
 
           <section>
-            <h3 className="text-xl font-bold text-green-400 mb-3">2. Données collectées</h3>
+            <h3 className="text-xl font-bold text-[#f4ede0] mb-3">2. Données collectées</h3>
+
+            <h4 className="font-semibold text-white mb-2">Utilisation sans compte</h4>
+            <p className="mb-3">
+              Aucun compte n’est créé et aucune donnée personnelle n’est enregistrée sur nos serveurs. Votre liste
+              d’artistes est stockée uniquement dans votre navigateur (<code className="bg-white/10 px-1 rounded text-sm">localStorage</code>).
+              Pour afficher les sorties, votre navigateur envoie à notre serveur :
+            </p>
+            <ul className="list-disc list-inside space-y-2 pl-2">
+              <li><strong className="text-white">Les identifiants Spotify de vos artistes</strong> et <strong className="text-white">vos recherches</strong>, pour récupérer les informations publiques du catalogue Spotify.</li>
+              <li><strong className="text-white">Votre pseudo Last.fm</strong>, si vous utilisez l’import Last.fm, pour récupérer vos artistes les plus écoutés via l’API Last.fm.</li>
+              <li><strong className="text-white">Le lien d’une playlist Spotify publique</strong>, si vous utilisez l’import de playlist, pour en extraire les artistes.</li>
+            </ul>
+            <p className="mt-3">
+              Ces informations ne sont pas enregistrées en base de données. Les réponses peuvent être gardées en cache dans la
+              mémoire du serveur pendant quelques heures au maximum pour limiter les appels aux API, puis sont effacées.
+              Votre adresse IP est utilisée temporairement (15 minutes) pour limiter les abus.
+            </p>
+
+            <h4 className="font-semibold text-white mt-6 mb-2">Connexion avec Spotify</h4>
             <p className="mb-3">Lors de votre connexion via Spotify, nous collectons :</p>
             <ul className="list-disc list-inside space-y-2 pl-2">
               <li><strong className="text-white">Identifiant Spotify</strong> — pour vous identifier de façon unique.</li>
@@ -42,15 +62,16 @@ const LegalPage = () => {
               <li><strong className="text-white">Refresh token Spotify</strong> — pour maintenir votre session et accéder à vos données Spotify sans vous redemander de vous connecter.</li>
             </ul>
             <p className="mt-3">
-              Nous n'avons pas accès à votre mot de passe Spotify. L'authentification est gérée entièrement par Spotify via OAuth 2.0.
+              Nous n’avons pas accès à votre mot de passe Spotify. L’authentification est gérée entièrement par Spotify via OAuth 2.0.
             </p>
           </section>
 
           <section>
-            <h3 className="text-xl font-bold text-green-400 mb-3">3. Utilisation des données</h3>
+            <h3 className="text-xl font-bold text-[#f4ede0] mb-3">3. Utilisation des données</h3>
             <p className="mb-3">Vos données sont utilisées uniquement pour :</p>
             <ul className="list-disc list-inside space-y-2 pl-2">
               <li>Afficher votre calendrier de sorties musicales personnalisé.</li>
+              <li>Importer vos artistes depuis Last.fm ou une playlist Spotify publique, à votre demande.</li>
               <li>Vous envoyer un e-mail hebdomadaire récapitulatif des nouvelles sorties de vos artistes suivis (uniquement si vous activez cette option).</li>
             </ul>
             <p className="mt-3">
@@ -59,50 +80,65 @@ const LegalPage = () => {
           </section>
 
           <section>
-            <h3 className="text-xl font-bold text-green-400 mb-3">4. Stockage et sécurité</h3>
+            <h3 className="text-xl font-bold text-[#f4ede0] mb-3">4. Stockage et sécurité</h3>
             <p>
-              Vos données sont stockées dans une base de données sécurisée sur nos serveurs. Les tokens d'accès Spotify
+              <strong className="text-white">Sans compte</strong>, votre liste d’artistes reste dans votre navigateur : elle
+              n’est ni synchronisée entre vos appareils, ni accessible par nous. Elle est effacée si vous videz les données
+              du site dans votre navigateur.
+            </p>
+            <p className="mt-3">
+              <strong className="text-white">Avec Spotify</strong>, vos données sont stockées dans une base de données sécurisée sur nos serveurs. Les tokens d’accès Spotify
               sont stockés dans des cookies <code className="bg-white/10 px-1 rounded text-sm">httpOnly</code> et ne sont
               jamais accessibles depuis le navigateur. Nous prenons toutes les précautions raisonnables pour protéger vos données.
             </p>
           </section>
 
           <section>
-            <h3 className="text-xl font-bold text-green-400 mb-3">5. Services tiers</h3>
+            <h3 className="text-xl font-bold text-[#f4ede0] mb-3">5. Services tiers</h3>
             <p>
-              Spotcalendar utilise l'<strong className="text-white">API Spotify</strong> pour récupérer vos artistes suivis
-              et leurs sorties musicales. Votre utilisation de Spotcalendar est également soumise à la{" "}
+              Sillon utilise l’<strong className="text-white">API Spotify</strong> pour récupérer les artistes et leurs
+              sorties musicales, et l’<strong className="text-white">API Last.fm</strong> pour l’import facultatif de vos
+              artistes les plus écoutés. Votre utilisation de Sillon est également soumise à la{" "}
               <a
                 href="https://www.spotify.com/fr/legal/privacy-policy/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-green-400 hover:text-green-300 underline"
+                className="text-[#f4ede0] hover:text-[#d9d1c3] underline"
               >
                 politique de confidentialité de Spotify
+              </a>{" "}et, si vous utilisez l’import Last.fm, à la{" "}
+              <a
+                href="https://www.last.fm/legal/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#f4ede0] hover:text-[#d9d1c3] underline"
+              >
+                politique de confidentialité de Last.fm
               </a>.
             </p>
           </section>
 
           <section>
-            <h3 className="text-xl font-bold text-green-400 mb-3">6. Vos droits</h3>
+            <h3 className="text-xl font-bold text-[#f4ede0] mb-3">6. Vos droits</h3>
             <p className="mb-3">Vous pouvez à tout moment :</p>
             <ul className="list-disc list-inside space-y-2 pl-2">
+              <li><strong className="text-white">Retirer des artistes</strong> de votre liste depuis « Gérer mes artistes », ou l’effacer entièrement en supprimant les données du site dans votre navigateur (utilisation sans compte).</li>
               <li><strong className="text-white">Vous désabonner</strong> des e-mails via le lien de désinscription présent dans chaque e-mail.</li>
-              <li><strong className="text-white">Désactiver les notifications</strong> directement depuis l'application.</li>
+              <li><strong className="text-white">Désactiver les notifications</strong> directement depuis l’application.</li>
               <li><strong className="text-white">Demander la suppression</strong> de vos données en nous contactant.</li>
-              <li><strong className="text-white">Révoquer l'accès</strong> de Spotcalendar à votre compte Spotify depuis les paramètres Spotify → Applications.</li>
+              <li><strong className="text-white">Révoquer l’accès</strong> de Sillon à votre compte Spotify depuis les paramètres Spotify → Applications.</li>
             </ul>
           </section>
 
           <section>
-            <h3 className="text-xl font-bold text-green-400 mb-3">7. Contact</h3>
+            <h3 className="text-xl font-bold text-[#f4ede0] mb-3">7. Contact</h3>
             <p>
               Pour toute question concernant cette politique ou vos données personnelles, vous pouvez me contacter via{" "}
               <a
                 href="https://ewmdev.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-green-400 hover:text-green-300 underline"
+                className="text-[#f4ede0] hover:text-[#d9d1c3] underline"
               >
                 ewmdev.com
               </a>.
@@ -113,7 +149,7 @@ const LegalPage = () => {
       </main>
 
       <footer className="bg-black/50 py-8 text-center text-gray-400">
-        <p className="text-sm">© 2026 Erwan Marega — Spotcalendar. Tous droits réservés.</p>
+        <p className="text-sm">© 2026 Erwan Marega — Sillon. Tous droits réservés.</p>
       </footer>
     </div>
   );

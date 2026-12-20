@@ -14,9 +14,12 @@
   --ink-s: #c9bfa9;
   --ink-m: #a39a8b; /* lighter than app INK_M (#7c7468) to keep AA contrast on --bg for body copy */
   --ink-f: #4a443c;
-  --green: #1db954;
-  --green-d: #169c46;
-  --peach: #f0c294;
+  --accent: #f4ede0; /* monochrome: accent = ink */
+  --accent-d: #d9d1c3; /* hover */
+  --peach: #f4ede0;
+  /* Official Spotify Green: reserved for Spotify-branded actions (login/open Spotify), never app chrome. */
+  --spotify-green: #1ed760;
+  --spotify-green-d: #1bc455;
 
   --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
   --font-serif: "Fraunces", Georgia, serif;

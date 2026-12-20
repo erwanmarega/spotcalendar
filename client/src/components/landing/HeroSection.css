@@ -34,8 +34,8 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 0 4px rgba(29, 185, 84, 0.18);
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(244, 237, 224, 0.18);
 }
 .hero__title {
   margin: 0;
@@ -117,7 +117,7 @@
   gap: 12px;
   padding: 20px;
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, rgba(240, 194, 148, 0.18), var(--surf2));
+  background: linear-gradient(135deg, rgba(244, 237, 224, 0.18), var(--surf2));
 }
 .hero__feat-eyebrow {
   display: inline-flex;
@@ -149,10 +149,13 @@
   color: var(--ink-m);
 }
 .hero__pill {
-  padding: 8px 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px 8px 12px;
   border-radius: 999px;
-  background: #fff;
-  color: var(--bg);
+  background: var(--spotify-green);
+  color: #000;
   font-size: 13px;
   font-weight: 600;
 }
@@ -214,13 +217,13 @@
   border: 1px solid transparent;
 }
 .hero__badge--today {
-  color: var(--green);
-  border-color: rgba(29, 185, 84, 0.4);
-  background: rgba(29, 185, 84, 0.08);
+  color: var(--accent);
+  border-color: rgba(244, 237, 224, 0.4);
+  background: rgba(244, 237, 224, 0.08);
 }
 .hero__badge--soon {
   color: var(--peach);
-  border-color: rgba(240, 194, 148, 0.3);
+  border-color: rgba(244, 237, 224, 0.3);
 }
 
 @media (max-width: 760px) {

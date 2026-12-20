@@ -1,25 +1,21 @@
 // Shared landing primitives. Section components import from here instead of re-creating them.
 import PropTypes from "prop-types";
 
-export const LogoMark = ({ size = 26 }) => (
+// App initial ("S"), used only where an app icon is expected (mock notifications, vinyl label). Not a logo.
+export const AppInitial = ({ size = 26 }) => (
   <span
     aria-hidden="true"
-    className="relative grid place-items-center flex-shrink-0"
-    style={{ width: size, height: size, background: "var(--green)", borderRadius: size * 0.27 }}
+    className="grid place-items-center flex-shrink-0"
+    style={{ width: size, height: size, background: "var(--surf3, #26221d)", color: "var(--ink)", borderRadius: size * 0.27, fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: size * 0.62, lineHeight: 1 }}
   >
-    <span
-      className="absolute"
-      style={{ top: -3, left: size * 0.23, right: size * 0.23, height: 5, borderLeft: "2px solid var(--green)", borderRight: "2px solid var(--green)" }}
-    />
-    <span className="rounded-full" style={{ width: size * 0.23, height: size * 0.23, background: "var(--bg)" }} />
+    S
   </span>
 );
 
 export const Wordmark = ({ size = 26 }) => (
-  <span className="inline-flex items-center gap-2.5 font-bold tracking-tight" style={{ fontSize: size * 0.66 }}>
-    <LogoMark size={size} />
+  <span className="inline-flex items-center tracking-tight" style={{ fontSize: size * 0.66 }}>
     <span>
-      Spot<span style={{ color: "var(--ink-m)", fontWeight: 500 }}>Calendar</span>
+      <span style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: "1.12em", letterSpacing: "-0.01em" }}>Sillon</span>
     </span>
   </span>
 );
@@ -30,12 +26,7 @@ export const Chip = ({ variant = "at", children }) => (
 );
 
 const SpotifyGlyph = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-    <circle cx="9" cy="9" r="9" fill="var(--bg)" />
-    <path d="M4 7.2c2.8-.9 7-.6 9.5.8" stroke="var(--green)" strokeWidth="1.7" strokeLinecap="round" />
-    <path d="M4.6 10c2.3-.7 5.8-.5 7.8.7" stroke="var(--green)" strokeWidth="1.5" strokeLinecap="round" />
-    <path d="M5.3 12.5c1.8-.5 4.5-.4 6.1.6" stroke="var(--green)" strokeWidth="1.3" strokeLinecap="round" />
-  </svg>
+  <img src="/brand/spotify-icon-black.svg" width={24} height={23} alt="" aria-hidden="true" style={{ display: "block", flexShrink: 0 }} />
 );
 
 const DeezerGlyph = () => (
@@ -56,10 +47,11 @@ export const AuthCtas = ({ isLoggedIn, onSpotify, onDeezer, onDemo, align = "cen
       <button
         type="button"
         onClick={onSpotify}
-        className="inline-flex items-center justify-center gap-3 px-6 py-[14px] rounded-full text-[15px] font-semibold transition-[transform,background-color] duration-200 hover:-translate-y-px bg-[var(--green)] hover:bg-[var(--green-d)] text-[var(--bg)]"
-        style={{ boxShadow: "0 12px 30px -12px rgba(29,185,84,.55)" }}
+        className={`inline-flex items-center justify-center gap-3 px-6 py-[14px] rounded-full text-[15px] font-semibold transition-[transform,background-color] duration-200 hover:-translate-y-px text-[var(--bg)] ${
+          isLoggedIn ? "bg-[var(--accent)] hover:bg-[var(--accent-d)]" : "bg-[var(--spotify-green)] hover:bg-[var(--spotify-green-d)]"
+        }`}
       >
-        <SpotifyGlyph />
+        {!isLoggedIn && <SpotifyGlyph />}
         {isLoggedIn ? "Ouvrir mon calendrier" : "Continuer avec Spotify"}
       </button>
       <button
@@ -86,7 +78,7 @@ export const AuthCtas = ({ isLoggedIn, onSpotify, onDeezer, onDemo, align = "cen
   </div>
 );
 
-LogoMark.propTypes = { size: PropTypes.number };
+AppInitial.propTypes = { size: PropTypes.number };
 Wordmark.propTypes = { size: PropTypes.number };
 Chip.propTypes = { variant: PropTypes.oneOf(["plus", "at"]), children: PropTypes.node };
 AuthCtas.propTypes = {

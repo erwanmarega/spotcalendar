@@ -56,30 +56,30 @@ function generateEmailHTML(releases, unsubscribeUrl) {
     const image = safeHttpsUrl(release.image);
     return `
     <tr>
-      <td style="padding: 12px 0; border-bottom: 1px solid #282828;">
+      <td style="padding: 12px 0; border-bottom: 1px solid #2a2622;">
         <table width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr>
             <td width="64" style="vertical-align: top; padding-right: 16px;">
               <a href="${lienSpotify}" target="_blank" style="text-decoration: none;">
                 <img src="${image}" alt="${escapeHtml(release.titre)}" width="64" height="64"
-                  style="border-radius: 6px; display: block; object-fit: cover;" />
+                  style="border-radius: 4px; display: block;" />
               </a>
             </td>
             <td style="vertical-align: top;">
               <p style="margin: 0 0 4px; font-size: 14px; font-weight: 700; color: #ffffff;">
                 ${escapeHtml(release.artiste)}
               </p>
-              <p style="margin: 0 0 4px; font-size: 13px; color: #B3B3B3;">
+              <p style="margin: 0 0 4px; font-size: 13px; color: #c9bfa9;">
                 ${escapeHtml(release.titre)}
               </p>
-              <p style="margin: 0 0 8px; font-size: 11px; color: #727272;">
+              <p style="margin: 0 0 8px; font-size: 11px; color: #7c7468;">
                 ${escapeHtml(formatReleaseType(release.type))} · ${escapeHtml(release.date)}
               </p>
               <a href="${lienSpotify}" target="_blank"
-                style="display: inline-block; background-color: #1DB954; color: #000000;
+                style="display: inline-block; background-color: #1ED760; color: #000000;
                   font-size: 11px; font-weight: 700; padding: 5px 14px; border-radius: 20px;
                   text-decoration: none;">
-                Ouvrir dans Spotify
+                Écouter sur Spotify
               </a>
             </td>
           </tr>
@@ -97,8 +97,8 @@ function generateEmailHTML(releases, unsubscribeUrl) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tu as peut-être raté...</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #121212; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #121212;">
+<body style="margin: 0; padding: 0; background-color: #0c0b0a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #0c0b0a;">
     <tr>
       <td align="center" style="padding: 40px 16px;">
         <table width="100%" style="max-width: 560px;" cellpadding="0" cellspacing="0" border="0">
@@ -108,14 +108,14 @@ function generateEmailHTML(releases, unsubscribeUrl) {
               <p style="margin: 0 0 8px; font-size: 24px; font-weight: 800; color: #ffffff;">
                 Tu as peut-être raté...
               </p>
-              <p style="margin: 0; font-size: 14px; color: #B3B3B3;">
+              <p style="margin: 0; font-size: 14px; color: #c9bfa9;">
                 Des artistes que tu suis ont sorti de la musique récemment.
               </p>
             </td>
           </tr>
 
           <tr>
-            <td style="background-color: #181818; border-radius: 12px; padding: 8px 20px;">
+            <td style="background-color: #161412; border-radius: 12px; padding: 8px 20px;">
               <table width="100%" cellpadding="0" cellspacing="0" border="0">
                 ${releaseCards}
               </table>
@@ -123,11 +123,20 @@ function generateEmailHTML(releases, unsubscribeUrl) {
           </tr>
 
           <tr>
+            <td style="padding-top: 24px; text-align: center;">
+              <a href="https://open.spotify.com" target="_blank" style="text-decoration: none;">
+                <span style="display: block; font-size: 11px; color: #7c7468; margin-bottom: 8px;">Contenu fourni par</span>
+                <img src="${escapeHtml(`${process.env.SERVER_URL || ''}/brand/spotify-full-logo-white.png`)}" alt="Spotify" width="84" height="23" style="display: inline-block; border: 0;" />
+              </a>
+            </td>
+          </tr>
+
+          <tr>
             <td style="padding-top: 32px; text-align: center;">
-              <p style="margin: 0 0 8px; font-size: 11px; color: #535353;">
-                Tu reçois cet email car tu as activé les notifications hebdomadaires sur SpotCalendar.
+              <p style="margin: 0 0 8px; font-size: 11px; color: #7c7468;">
+                Tu reçois cet email car tu as activé les notifications hebdomadaires sur Sillon.
               </p>
-              <a href="${escapeHtml(unsubscribeUrl)}" style="font-size: 11px; color: #727272; text-decoration: underline;">
+              <a href="${escapeHtml(unsubscribeUrl)}" style="font-size: 11px; color: #7c7468; text-decoration: underline;">
                 Se désabonner
               </a>
             </td>

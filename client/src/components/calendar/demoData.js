@@ -33,7 +33,23 @@ export const DEMO_SORTIES_GLOBALES = [
   { albumId:"d8", date:dayjs().startOf("day").add(1, "day"), titre:"GNX Deluxe", artiste:"Kendrick Lamar", type:"album", groupe:"album", lienSpotify:"#", image:DEMO_IMAGES["Kendrick Lamar"] },
 ];
 
+export const getDemoDiscography = (artistName, today = dayjs()) => {
+  const base = today.startOf("day");
+  const own = DEMO_SORTIES_GLOBALES.filter((r) => r.artiste === artistName);
+  const other = DEMO_ARTISTES.find((a) => a.name !== artistName)?.name || "Invité";
+  const feat = DEMO_ARTISTES.filter((a) => a.name !== artistName)[artistName.length % 7]?.name || other;
+  const mk = (days, titre, type, groupe) => ({ date: base.subtract(days, "day"), titre, type, groupe, lienSpotify: "#", image: null });
+  return [
+    ...own,
+    mk(75, "Live Sessions", "album", "album"),
+    mk(190, "Remixes", "single", "single"),
+    mk(330, `Nightdrive (feat. ${feat})`, "single", "appears_on"),
+    mk(520, "Interlude", "single", "single"),
+    mk(800, "Golden Hour", "album", "album"),
+  ];
+};
+
 export const DEMO_GENRES = {
   labels:["hip hop","pop","r&b","electronic","rap","latin","alternative","chanson française","house","indie pop"],
-  datasets:[{ label:"Artistes", data:[8,7,5,4,6,3,3,2,2,2], backgroundColor:["#1DB954","#1ed760","#17a844","#148a38","#FFCE56","#FF6384","#36A2EB","#4BC0C0","#9966FF","#FF9F40"], borderColor:"#121212", borderWidth:2 }],
+  datasets:[{ label:"Artistes", data:[8,7,5,4,6,3,3,2,2,2], backgroundColor:["#f4ede0","#b4a4d6","#e89aa3","#91b6d1","#FFCE56","#FF6384","#36A2EB","#4BC0C0","#9966FF","#FF9F40"], borderColor:"#121212", borderWidth:2 }],
 };

@@ -126,7 +126,7 @@
   width: 40px;
   height: 22px;
   border-radius: 999px;
-  background: var(--green);
+  background: var(--accent);
   flex-shrink: 0;
 }
 .sc-notify__toggle span {

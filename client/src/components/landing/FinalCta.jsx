@@ -1,8 +1,9 @@
 import PropTypes from "prop-types";
 import { useRef } from "react";
+import SpotifyAttribution from "../SpotifyAttribution";
 import { RELEASES } from "./data";
 import { useInView, useScrollProgress } from "./hooks";
-import { AuthCtas, LogoMark, Wordmark } from "./shared";
+import { AuthCtas, AppInitial, Wordmark } from "./shared";
 import "./FinalCta.css";
 
 // Scattered start positions (viewport units) and rotations, one per cover.
@@ -30,7 +31,7 @@ const FinalCta = ({ isLoggedIn, onSpotify, onDeezer, onDemo, onPrivacy }) => {
             <div className="fc__vinyl">
               <div className="fc__disc">
                 <span className="fc__label">
-                  <LogoMark size={28} />
+                  <AppInitial size={28} />
                 </span>
               </div>
             </div>
@@ -76,6 +77,7 @@ const FinalCta = ({ isLoggedIn, onSpotify, onDeezer, onDemo, onPrivacy }) => {
           </button>
           <a href="mailto:maregaerwan@gmail.com">Contact</a>
           <span>Made with ♡ in Paris</span>
+          <SpotifyAttribution />
         </div>
       </footer>
     </section>
