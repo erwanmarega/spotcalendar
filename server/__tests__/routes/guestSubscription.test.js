@@ -354,3 +354,35 @@ describe('unsubscribe', () => {
     expect(rows()).toHaveLength(1);
   });
 });
+
+describe('form pages keep the Origin header on their POST', () => {
+  // Production runs helmet first, whose default Referrer-Policy (no-referrer) makes
+  // browsers send `Origin: null` on the form POST, which CORS rejects.
+  const helmet = require('helmet');
+  const withHelmet = express();
+  withHelmet.use(helmet());
+  withHelmet.use(express.urlencoded({ extended: true }));
+  withHelmet.use('/api', guestRouter);
+  withHelmet.use('/api', emailRouter);
+
+  it('confirm page uses Referrer-Policy same-origin', async () => {
+    await subscribe();
+    const token = tokenFromLastMail();
+    const res = await request(withHelmet).get(`/api/guest-subscription/confirm/${token}`);
+    expect(res.status).toBe(200);
+    expect(res.headers['referrer-policy']).toBe('same-origin');
+  });
+
+  it('unsubscribe page uses Referrer-Policy same-origin', async () => {
+    const { id } = (await subscribe()).body;
+    const token = generateUnsubscribeToken(`g:${id}`);
+    const res = await request(withHelmet).get(`/api/unsubscribe/${token}`);
+    expect(res.status).toBe(200);
+    expect(res.headers['referrer-policy']).toBe('same-origin');
+  });
+
+  it('other API routes keep no-referrer', async () => {
+    const res = await request(withHelmet).get('/api/guest-subscription');
+    expect(res.headers['referrer-policy']).toBe('no-referrer');
+  });
+});
