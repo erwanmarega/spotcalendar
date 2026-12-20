@@ -9,11 +9,13 @@ const path = require('path');
 require('dotenv').config({ path: `.env.${process.env.NODE_ENV || 'development'}` });
 
 require('./jobs/weeklyEmail');
+require('./jobs/guestWeeklyEmail');
 
 const authRoutes = require('./routes/auth');
 const spotifyRoutes = require('./routes/spotify');
 const emailRoutes = require('./routes/email');
 const publicRoutes = require('./routes/public');
+const guestSubscriptionRoutes = require('./routes/guestSubscription');
 
 const app = express();
 
@@ -114,6 +116,32 @@ const publicArtistsLimiter = rateLimit({
   message: { error: 'Trop de requêtes, réessaie plus tard' },
 });
 
+const guestCreateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Trop de demandes, réessaie plus tard' },
+});
+
+const guestConfirmLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Trop de requêtes, réessaie plus tard' },
+});
+
+// Management calls only: creation and confirmation have their own limiters
+const guestManageLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => (req.method === 'POST' && req.path === '/') || req.path.startsWith('/confirm'),
+  message: { error: 'Trop de requêtes, réessaie plus tard' },
+});
+
 app.use('/api', globalLimiter);
 app.use('/api/public/releases', publicReleasesLimiter);
 app.use('/api/public/artists', publicArtistsLimiter);
@@ -122,6 +150,9 @@ app.use('/api/public/import', publicImportLimiter);
 app.use(['/api/token', '/api/refresh-token'], authLimiter);
 app.use('/api/test-email', emailLimiter);
 app.use('/api/unsubscribe', unsubscribeLimiter);
+app.post('/api/guest-subscription', guestCreateLimiter);
+app.use('/api/guest-subscription/confirm', guestConfirmLimiter);
+app.use('/api/guest-subscription', guestManageLimiter);
 
 const allowedOrigins = [process.env.SERVER_URL].filter(Boolean);
 
@@ -166,6 +197,7 @@ app.use('/api', authRoutes);
 app.use('/api', spotifyRoutes);
 app.use('/api', emailRoutes);
 app.use('/api', publicRoutes);
+app.use('/api', guestSubscriptionRoutes);
 
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'front', 'index.html'));

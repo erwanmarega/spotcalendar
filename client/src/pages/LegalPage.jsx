@@ -53,6 +53,13 @@ const LegalPage = () => {
               Votre adresse IP est utilisée temporairement (15 minutes) pour limiter les abus.
             </p>
 
+            <p className="mt-3">
+              <strong className="text-white">Récap hebdomadaire par e-mail (optionnel).</strong> Si vous vous y abonnez,
+              nous enregistrons sur nos serveurs votre adresse e-mail et les identifiants Spotify de vos artistes, jusqu’à
+              votre désabonnement (lien présent dans chaque e-mail ou interrupteur dans l’application). Les inscriptions non
+              confirmées sont supprimées au bout de 48 heures. Les e-mails sont envoyés par notre prestataire Resend.
+            </p>
+
             <h4 className="font-semibold text-white mt-6 mb-2">Connexion avec Spotify</h4>
             <p className="mb-3">Lors de votre connexion via Spotify, nous collectons :</p>
             <ul className="list-disc list-inside space-y-2 pl-2">
@@ -106,6 +113,18 @@ const LegalPage = () => {
                 politique de confidentialité de Spotify
               </a>.
             </p>
+            <p className="mt-3">
+              Les e-mails (récap hebdomadaire des utilisateurs sans compte comme des utilisateurs Spotify) sont envoyés par{" "}
+              <strong className="text-white">Resend</strong>, soumis à sa{" "}
+              <a
+                href="https://resend.com/legal/privacy-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#f4ede0] hover:text-[#d9d1c3] underline"
+              >
+                politique de confidentialité
+              </a>.
+            </p>
           </section>
 
           <section>
@@ -114,6 +133,7 @@ const LegalPage = () => {
             <ul className="list-disc list-inside space-y-2 pl-2">
               <li><strong className="text-white">Retirer des artistes</strong> de votre liste depuis « Gérer mes artistes », ou l’effacer entièrement en supprimant les données du site dans votre navigateur (utilisation sans compte).</li>
               <li><strong className="text-white">Vous désabonner</strong> des e-mails via le lien de désinscription présent dans chaque e-mail.</li>
+              <li><strong className="text-white">Se désabonner du récap</strong> (utilisation sans compte) via le lien présent dans chaque e-mail ou l’interrupteur « Récap du lundi » de l’application.</li>
               <li><strong className="text-white">Désactiver les notifications</strong> directement depuis l’application.</li>
               <li><strong className="text-white">Demander la suppression</strong> de vos données en nous contactant.</li>
               <li><strong className="text-white">Révoquer l’accès</strong> de Sillon à votre compte Spotify depuis les paramètres Spotify → Applications.</li>

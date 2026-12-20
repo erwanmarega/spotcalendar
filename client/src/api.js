@@ -150,3 +150,36 @@ export const getPublicArtistAlbums = (id) =>
 
 export const importPlaylist = (url) =>
   publicRequest(`import/playlist?url=${encodeURIComponent(url)}`, { method: 'GET' });
+
+const guestSubRequest = async (options = {}, auth = null, path = '') => {
+  const headers = { ...(options.headers || {}) };
+  if (auth) headers.Authorization = `Bearer ${auth.id}.${auth.secret}`;
+  const response = await fetch(`${API_BASE_URL}/api/guest-subscription${path}`, { ...options, headers });
+  if (!response.ok) {
+    let errorData = {};
+    try { errorData = await response.json(); } catch { /* non-JSON body */ }
+    const err = new Error(errorData?.error || `Erreur HTTP : ${response.status}`);
+    err.status = response.status;
+    throw err;
+  }
+  if (response.status === 204) return null;
+  return response.json();
+};
+
+export const subscribeGuestEmail = (email, artistIds) =>
+  guestSubRequest({
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, artistIds }),
+  });
+
+export const getGuestSubscription = (auth) => guestSubRequest({ method: 'GET' }, auth);
+
+export const updateGuestSubscriptionArtists = (auth, artistIds) =>
+  guestSubRequest({
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ artistIds }),
+  }, auth, '/artists');
+
+export const deleteGuestSubscription = (auth) => guestSubRequest({ method: 'DELETE' }, auth);

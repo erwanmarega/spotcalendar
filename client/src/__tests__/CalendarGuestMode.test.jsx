@@ -175,11 +175,10 @@ describe('Calendar page (guest mode)', () => {
     expect(api.logout).not.toHaveBeenCalled();
   });
 
-  it('sidebar "Se connecter avec Spotify" navigates to /login and hides the email toggle', async () => {
+  it('sidebar "Se connecter avec Spotify" navigates to /login', async () => {
     seedGuest([stored(1, 'Zed Alpha')]);
     renderCalendar();
     await waitFor(() => expect(api.getPublicReleases).toHaveBeenCalled());
-    expect(screen.queryByText('Récap du lundi')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Se connecter avec Spotify/ }));
     expect(await screen.findByText('Page Login')).toBeInTheDocument();
   });
