@@ -8,7 +8,7 @@ import "./HeroSection.css";
 const [FEATURED, ...REST] = RELEASES;
 const WEEK = REST.slice(0, 3);
 
-const HeroSection = ({ isLoggedIn, onSpotify, onDeezer, onDemo }) => {
+const HeroSection = ({ isLoggedIn, onGuest, onSpotify, onDemo }) => {
   const runwayRef = useRef(null);
   const copyRef = useRef(null);
   // Once the copy has faded out, take it out of hit-testing and the tab order so invisible CTAs can't be clicked.
@@ -56,14 +56,14 @@ const HeroSection = ({ isLoggedIn, onSpotify, onDeezer, onDemo }) => {
               <span className="sc-serif">dans ton calendrier.</span>
             </h1>
             <p className="hero__sub">
-              Sillon synchronise ta bibliothèque Spotify et te prévient dès qu&apos;un album, un single ou un EP de
-              tes artistes sort. Plus aucune sortie manquée.
+              Ajoute tes artistes ou importe une playlist Spotify : Sillon te prévient dès qu&apos;un album, un single
+              ou un EP sort. Sans compte, plus aucune sortie manquée.
             </p>
             <AuthCtas
               align="center"
               isLoggedIn={isLoggedIn}
+              onGuest={onGuest}
               onSpotify={onSpotify}
-              onDeezer={onDeezer}
               onDemo={onDemo}
             />
           </div>
@@ -135,8 +135,8 @@ const HeroSection = ({ isLoggedIn, onSpotify, onDeezer, onDemo }) => {
 
 HeroSection.propTypes = {
   isLoggedIn: PropTypes.bool,
+  onGuest: PropTypes.func.isRequired,
   onSpotify: PropTypes.func.isRequired,
-  onDeezer: PropTypes.func.isRequired,
   onDemo: PropTypes.func.isRequired,
 };
 

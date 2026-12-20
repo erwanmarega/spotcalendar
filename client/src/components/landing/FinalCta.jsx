@@ -18,7 +18,7 @@ const SCATTER = [
   { x: 14, y: 22, r: -18 },
 ];
 
-const FinalCta = ({ isLoggedIn, onSpotify, onDeezer, onDemo, onPrivacy }) => {
+const FinalCta = ({ isLoggedIn, onGuest, onSpotify, onDemo, onPrivacy }) => {
   const sectionRef = useRef(null);
   const revealRef = useInView();
   useScrollProgress(sectionRef, { mode: "view" });
@@ -62,7 +62,7 @@ const FinalCta = ({ isLoggedIn, onSpotify, onDeezer, onDemo, onPrivacy }) => {
             Ne rate plus <span className="sc-serif">aucune sortie.</span>
           </h2>
           <p className="fc__sub">Gratuit pendant la beta · Aucune carte requise</p>
-          <AuthCtas align="center" isLoggedIn={isLoggedIn} onSpotify={onSpotify} onDeezer={onDeezer} onDemo={onDemo} />
+          <AuthCtas align="center" isLoggedIn={isLoggedIn} onGuest={onGuest} onSpotify={onSpotify} onDemo={onDemo} />
         </div>
       </div>
 
@@ -86,8 +86,8 @@ const FinalCta = ({ isLoggedIn, onSpotify, onDeezer, onDemo, onPrivacy }) => {
 
 FinalCta.propTypes = {
   isLoggedIn: PropTypes.bool,
+  onGuest: PropTypes.func,
   onSpotify: PropTypes.func,
-  onDeezer: PropTypes.func,
   onDemo: PropTypes.func,
   onPrivacy: PropTypes.func,
 };

@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast, ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
 import { checkTokens } from "../api";
+import { isGuestMode, enterGuestMode } from "../components/calendar/guestArtists";
 import "../components/landing/landing.css";
 import { Wordmark } from "../components/landing/shared";
 import HeroSection from "../components/landing/HeroSection";
@@ -13,7 +12,8 @@ import FinalCta from "../components/landing/FinalCta";
 
 const Landing = () => {
   const navigate = useNavigate();
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  // A returning guest already has a calendar: treat it like a session for the CTAs.
+  const [isLoggedIn, setIsLoggedIn] = useState(isGuestMode);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -35,26 +35,11 @@ const Landing = () => {
 
   const handleSpotify = () => navigate(isLoggedIn ? "/calendar" : "/login");
   const handleDemo = () => navigate("/calendar");
-  const handleDeezer = () => {
-    toast("Deezer arrive bientôt !", {
-      position: "bottom-center",
-      autoClose: 3000,
-      hideProgressBar: true,
-      style: {
-        background: "#161412",
-        color: "#f4ede0",
-        border: "1px solid #2a2622",
-        borderRadius: "12px",
-        fontFamily: '"DM Sans", sans-serif',
-      },
-    });
-  };
-
-  const ctaProps = { isLoggedIn, onSpotify: handleSpotify, onDeezer: handleDeezer, onDemo: handleDemo };
+  const handleGuest = () => { enterGuestMode(); navigate("/calendar"); };
+  const ctaProps = { isLoggedIn, onGuest: handleGuest, onSpotify: handleSpotify, onDemo: handleDemo };
 
   return (
     <div className="sc-landing">
-      <ToastContainer />
 
       <header
         className="fixed top-0 inset-x-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300"

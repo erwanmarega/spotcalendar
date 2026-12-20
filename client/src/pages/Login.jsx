@@ -273,11 +273,7 @@ const Login = () => {
               Sur invitation pendant la bêta : Spotify limite le nombre de comptes autorisés.
             </p>
 
-            <p style={{ fontSize:12.5, color:INK_F, textAlign:"center", marginTop:14, lineHeight:1.5 }}>
-              Apple Music arrive dans quelques semaines.
-            </p>
-
-            <div style={{ display:"flex", justifyContent:"center", marginTop:10 }}>
+            <div style={{ display:"flex", justifyContent:"center", marginTop:14 }}>
               <SpotifyAttribution />
             </div>
 

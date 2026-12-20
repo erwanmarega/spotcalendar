@@ -53,7 +53,7 @@ const SyncSection = () => {
               Tes artistes, <span className="sc-serif">retrouvés tout seuls.</span>
             </h2>
             <div className="sc-sync__card">
-              <p className="sc-sync__line1">Connecte ton compte Spotify.</p>
+              <p className="sc-sync__line1">Ajoute tes artistes ou importe une playlist.</p>
               <p className="sc-sync__flow">
                 On suit{" "}
                 <span className="sc-sync__tok" style={{ "--k": 0 }}>
@@ -73,7 +73,7 @@ const SyncSection = () => {
               </p>
             </div>
             <p className="sc-sync__hint">
-              On récupère les artistes que tu écoutes le plus. Tu gardes la main pour en ajouter ou en retirer.
+              Recherche-les un par un ou colle le lien d&apos;une playlist Spotify publique. Tu gardes la main pour en ajouter ou en retirer.
             </p>
           </div>
 
