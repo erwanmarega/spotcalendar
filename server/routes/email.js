@@ -119,7 +119,11 @@ router.post('/unsubscribe/:token', (req, res) => {
     return invalidLinkPage(res);
   }
 
-  db.prepare('UPDATE users SET email_notifications = 0 WHERE user_id = ?').run(userId);
+  if (userId.startsWith('g:')) {
+    db.prepare('DELETE FROM guest_subscriptions WHERE id = ?').run(userId.slice(2));
+  } else {
+    db.prepare('UPDATE users SET email_notifications = 0 WHERE user_id = ?').run(userId);
+  }
 
   res.send(`
     <!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Désinscription confirmée</title></head>

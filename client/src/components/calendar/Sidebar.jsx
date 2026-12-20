@@ -6,6 +6,12 @@ import { SideNav } from "./Tabs";
 import { exitGuestMode } from "./guestArtists";
 import { SURF, SURF2, SURF3, HAIR, HAIR2, INK, INK_S, INK_M, ACCENT, SPOTIFY_GREEN } from "./theme";
 
+const GUEST_EMAIL_SUBTITLE = {
+  none: "Tes sorties de la semaine par email",
+  pending: "En attente de confirmation : vérifie ta boîte mail",
+  active: "Chaque lundi par email",
+};
+
 const Sidebar = ({
   sidebarOuverte, setSidebarOuverte,
   navigate, deconnexion,
@@ -13,8 +19,11 @@ const Sidebar = ({
   ongletActif, setOngletActif, onOpenArtist,
   chargement, artistesFiltres, artistesCount,
   artistReleaseTagMap, artisteChoisi,
-  isDemo, isGuest = false, onManageArtists, emailEnabled, onToggleEmail, utilisateur,
-}) => (
+  isDemo, isGuest = false, onManageArtists, emailEnabled, onToggleEmail, utilisateur, guestSubStatus = null,
+}) => {
+  const emailOn = isGuest ? guestSubStatus === "pending" || guestSubStatus === "active" : emailEnabled;
+  const emailSubtitle = isGuest ? GUEST_EMAIL_SUBTITLE[guestSubStatus] || GUEST_EMAIL_SUBTITLE.none : "Tes sorties de la semaine par email";
+  return (
   <>
     <button
       className="md:hidden fixed top-3 left-3 z-50 w-9 h-9 flex items-center justify-center rounded-full"
@@ -121,21 +130,21 @@ const Sidebar = ({
       </div>
 
       <div style={{ padding:"12px 16px 16px", borderTop:`1px solid ${HAIR2}`, display:"flex", flexDirection:"column", gap:10 }}>
-        {!isDemo && !isGuest && (
+        {!isDemo && (
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, padding:"10px 12px", background:SURF2, border:`1px solid ${HAIR}`, borderRadius:12 }}>
             <div>
               <b style={{ fontSize:12.5, fontWeight:500, display:"block", color:INK }}>Récap du lundi</b>
-              <span style={{ fontSize:11, color:INK_M }}>Tes sorties de la semaine par email</span>
+              <span style={{ fontSize:11, color:INK_M }}>{emailSubtitle}</span>
             </div>
             <button
               type="button"
               role="switch"
-              aria-checked={emailEnabled}
+              aria-checked={emailOn}
               aria-label="Récap du lundi par email"
               onClick={onToggleEmail}
-              style={{ width:32, height:18, background:emailEnabled?ACCENT:SURF3, borderRadius:999, position:"relative", cursor:"pointer", flexShrink:0, border:"none", transition:"background .2s" }}
+              style={{ width:32, height:18, background:emailOn?ACCENT:SURF3, borderRadius:999, position:"relative", cursor:"pointer", flexShrink:0, border:"none", transition:"background .2s" }}
             >
-              <span style={{ position:"absolute", width:14, height:14, borderRadius:"50%", background:"#fff", top:2, right:emailEnabled?2:undefined, left:emailEnabled?undefined:2, boxShadow:"0 1px 2px rgba(0,0,0,.3)", transition:"all .2s" }}/>
+              <span style={{ position:"absolute", width:14, height:14, borderRadius:"50%", background:"#fff", top:2, right:emailOn?2:undefined, left:emailOn?undefined:2, boxShadow:"0 1px 2px rgba(0,0,0,.3)", transition:"all .2s" }}/>
             </button>
           </div>
         )}
@@ -187,7 +196,8 @@ const Sidebar = ({
       </div>
     </aside>
   </>
-);
+  );
+};
 
 Sidebar.propTypes = {
   sidebarOuverte: PropTypes.bool.isRequired,
@@ -210,6 +220,7 @@ Sidebar.propTypes = {
   emailEnabled: PropTypes.bool.isRequired,
   onToggleEmail: PropTypes.func.isRequired,
   utilisateur: PropTypes.object,
+  guestSubStatus: PropTypes.oneOf(["pending", "active", null]),
 };
 
 export default Sidebar;

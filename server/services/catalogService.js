@@ -281,10 +281,11 @@ async function fetchArtistRecentUncached(artistId) {
   return releases;
 }
 
-async function getRecentReleases(artistIds) {
+async function getRecentReleasesDetailed(artistIds) {
   const ids = [...new Set(artistIds)];
   const cutoff = monthsAgo(3);
   let successes = 0;
+  let failed = 0;
   let cooldownFailures = 0;
   const lists = await mapPool(ids, CONCURRENCY, async (id) => {
     try {
@@ -293,14 +294,21 @@ async function getRecentReleases(artistIds) {
       return r;
     } catch (err) {
       if (err.status === 503) cooldownFailures++;
+      // Unknown artists (404/400) are not transient failures
+      if (err.upstreamStatus !== 404 && err.upstreamStatus !== 400) failed++;
       return [];
     }
   });
   if (successes === 0 && cooldownFailures > 0) throw new CatalogError(503, COOLDOWN_MESSAGE);
-  return lists
+  const releases = lists
     .flat()
     .filter((r) => padDate(r.date) >= cutoff)
     .sort((a, b) => padDate(b.date).localeCompare(padDate(a.date)));
+  return { releases, failed, total: ids.length };
+}
+
+async function getRecentReleases(artistIds) {
+  return (await getRecentReleasesDetailed(artistIds)).releases;
 }
 
 function getArtistDiscography(artistId) {
@@ -400,6 +408,7 @@ module.exports = {
   toReleaseDTO,
   searchArtists,
   getRecentReleases,
+  getRecentReleasesDetailed,
   getArtistDiscography,
   importPlaylist,
   __resetCaches,

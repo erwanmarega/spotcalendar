@@ -292,3 +292,27 @@ describe('Sidebar', () => {
     expect(screen.getByRole('button', { name: /Bravo/ })).toHaveAttribute('aria-pressed', 'false');
   });
 });
+
+describe('Sidebar guest email recap', () => {
+  const guest = (guestSubStatus) => render(<Sidebar {...sidebarProps({ isGuest: true, guestSubStatus })} />);
+
+  it.each([
+    [null, 'Tes sorties de la semaine par email', 'false'],
+    ['pending', 'En attente de confirmation : vérifie ta boîte mail', 'true'],
+    ['active', 'Chaque lundi par email', 'true'],
+  ])('status %s shows its subtitle and switch state', (status, text, checked) => {
+    guest(status);
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Récap du lundi par email' })).toHaveAttribute('aria-checked', checked);
+  });
+
+  it('hides the toggle in demo mode', () => {
+    render(<Sidebar {...sidebarProps({ isDemo: true })} />);
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
+
+  it('keeps Spotify users driven by emailEnabled', () => {
+    render(<Sidebar {...sidebarProps({ emailEnabled: true, guestSubStatus: null })} />);
+    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
+  });
+});

@@ -16,6 +16,9 @@ import {
   getDemoData,
   getPublicReleases,
   getPublicArtistAlbums,
+  getGuestSubscription,
+  updateGuestSubscriptionArtists,
+  deleteGuestSubscription,
 } from "../api";
 import DiscoverTab from "../components/discover/DiscoverTab";
 import { BG, SURF, HAIR, HAIR2, INK, INK_S, ACCENT } from "../components/calendar/theme";
@@ -27,6 +30,8 @@ import HomeTab from "../components/calendar/home/HomeTab";
 import { BottomNav } from "../components/calendar/Tabs";
 import { safeSpotifyUrl } from "../components/calendar/helpers";
 import ManageArtistsPanel from "../components/calendar/ManageArtistsPanel";
+import GuestEmailDialog from "../components/calendar/GuestEmailDialog";
+import { loadGuestSub, clearGuestSub } from "../components/calendar/guestSubscription";
 import { isGuestMode, exitGuestMode, loadGuestArtists, saveGuestArtists } from "../components/calendar/guestArtists";
 
 dayjs.locale("fr");
@@ -67,6 +72,8 @@ const Calendar = () => {
   const [isDemo, setIsDemo] = useState(false);
   const [isGuest, setIsGuest] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [guestSubStatus, setGuestSubStatus] = useState(null);
+  const [emailDialogOpen, setEmailDialogOpen] = useState(false);
   const [topArtistes, setTopArtistes] = useState([]);
   const [lastVisit] = useState(readLastVisit);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
@@ -265,6 +272,12 @@ const Calendar = () => {
           setTopArtistes(list.slice(0, 10));
           setDonneesGenres(buildGenreChart(list));
           if (list.length === 0) setPanelOpen(true);
+          const sub = loadGuestSub();
+          if (sub) {
+            getGuestSubscription(sub).then(r => setGuestSubStatus(r?.status === "active" ? "active" : "pending")).catch(e => {
+              if (e?.status === 404 || e?.status === 401) { clearGuestSub(); setGuestSubStatus(null); }
+            });
+          }
           await recupererSortiesGuest(list);
           return;
         }
@@ -320,7 +333,14 @@ const Calendar = () => {
     setPanelOpen(false);
     if (guestDirtyRef.current) {
       guestDirtyRef.current = false;
-      recupererSortiesGuest(loadGuestArtists());
+      const list = loadGuestArtists();
+      recupererSortiesGuest(list);
+      const sub = loadGuestSub();
+      if (sub) {
+        updateGuestSubscriptionArtists(sub, list.map(a => a.id)).catch(e => {
+          if (e?.status === 404 || e?.status === 401) { clearGuestSub(); setGuestSubStatus(null); }
+        });
+      }
     }
   }, [recupererSortiesGuest]);
 
@@ -347,7 +367,23 @@ const Calendar = () => {
     setOngletActif("artists");
   };
 
+  const toggleGuestEmail = async () => {
+    const sub = loadGuestSub();
+    if (!guestSubStatus || !sub) { setEmailDialogOpen(true); return; }
+    try {
+      await deleteGuestSubscription(sub);
+    } catch (e) {
+      if (e?.status !== 404) {
+        toast.error("Impossible de te désabonner pour le moment. Réessaie.", { position:"bottom-right", theme:"dark" });
+        return;
+      }
+    }
+    clearGuestSub();
+    setGuestSubStatus(null);
+  };
+
   const toggleEmail = () => {
+    if (isGuestRef.current) { toggleGuestEmail(); return; }
     const next = !emailEnabled;
     setEmailEnabled(next);
     setEmailPreferences(next).catch(() => setEmailEnabled(!next));
@@ -365,7 +401,7 @@ const Calendar = () => {
         ongletActif={ongletActif} setOngletActif={setOngletActif}
         chargement={chargement} artistesFiltres={artistesFiltres} artistesCount={artistes.length}
         artistReleaseTagMap={artistReleaseTagMap} artisteChoisi={artisteChoisi} onOpenArtist={ouvrirArtiste}
-        isDemo={isDemo} isGuest={isGuest} onManageArtists={() => setPanelOpen(true)} emailEnabled={emailEnabled} onToggleEmail={toggleEmail} utilisateur={utilisateur}
+        isDemo={isDemo} isGuest={isGuest} onManageArtists={() => setPanelOpen(true)} emailEnabled={emailEnabled} onToggleEmail={toggleEmail} utilisateur={utilisateur} guestSubStatus={guestSubStatus}
       />
 
       <main
@@ -441,6 +477,14 @@ const Calendar = () => {
       </main>
 
       <ManageArtistsPanel open={panelOpen} onClose={closePanel} artists={artistes} onChange={handleGuestChange} isMobile={isMobile} />
+
+      {isGuest && (
+        <GuestEmailDialog
+          open={emailDialogOpen} onClose={() => setEmailDialogOpen(false)}
+          artistIds={artistes.map(a => a.id)} isMobile={isMobile}
+          onSubscribed={() => setGuestSubStatus("pending")}
+        />
+      )}
 
       <ToastContainer position="bottom-right" autoClose={3000} theme="dark"
         toastClassName="!bg-[#1d1a17] !text-[#f4ede0] !border !border-[#2a2622] !rounded-xl !shadow-xl"
