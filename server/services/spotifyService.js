@@ -1,7 +1,13 @@
+const crypto = require('crypto');
 const axios = require('axios');
 
 const clientId = process.env.SPOTIFY_CLIENT_ID;
 const clientSecret = process.env.SPOTIFY_CLIENT_SECRET;
+
+const REQUEST_TIMEOUT = 10000;
+const MAX_FOLLOWED_ARTISTS = 500;
+const ARTIST_CONCURRENCY = 5;
+const COOLDOWN_MESSAGE = 'Spotify est très sollicité, réessaie dans un instant';
 
 async function refreshSpotifyToken(refreshToken) {
   const response = await axios({
@@ -14,27 +20,29 @@ async function refreshSpotifyToken(refreshToken) {
       client_secret: clientSecret,
     }),
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    timeout: REQUEST_TIMEOUT,
   });
   return response.data.access_token;
 }
 
 async function fetchAllFollowedArtists(accessToken) {
-  let artists = [];
+  const artists = [];
   let url = 'https://api.spotify.com/v1/me/following?type=artist&limit=50';
-  while (url) {
+  while (url && artists.length < MAX_FOLLOWED_ARTISTS) {
     const { data } = await axios.get(url, {
       headers: { Authorization: `Bearer ${accessToken}` },
+      timeout: REQUEST_TIMEOUT,
     });
-    artists = [...artists, ...data.artists.items];
+    artists.push(...data.artists.items);
     url = data.artists.next || null;
   }
-  return artists;
+  return artists.slice(0, MAX_FOLLOWED_ARTISTS);
 }
 
 async function fetchRecentArtistIds(accessToken) {
   const { data } = await axios.get(
     'https://api.spotify.com/v1/me/player/recently-played?limit=50',
-    { headers: { Authorization: `Bearer ${accessToken}` } }
+    { headers: { Authorization: `Bearer ${accessToken}` }, timeout: REQUEST_TIMEOUT }
   );
   return new Set(
     data.items.flatMap((item) => item.track.artists.map((a) => a.id))
@@ -44,7 +52,7 @@ async function fetchRecentArtistIds(accessToken) {
 async function fetchRecentReleasesForArtist(accessToken, artistId, since) {
   const { data } = await axios.get(
     `https://api.spotify.com/v1/artists/${artistId}/albums?include_groups=album,single&limit=10&market=FR`,
-    { headers: { Authorization: `Bearer ${accessToken}` } }
+    { headers: { Authorization: `Bearer ${accessToken}` }, timeout: REQUEST_TIMEOUT }
   );
   return data.items.filter((item) => item.release_date >= since);
 }
@@ -52,7 +60,7 @@ async function fetchRecentReleasesForArtist(accessToken, artistId, since) {
 async function fetchTopArtists(accessToken, timeRange) {
   const { data } = await axios.get(
     `https://api.spotify.com/v1/me/top/artists?limit=50&time_range=${timeRange}`,
-    { headers: { Authorization: `Bearer ${accessToken}` } }
+    { headers: { Authorization: `Bearer ${accessToken}` }, timeout: REQUEST_TIMEOUT }
   );
   return data.items;
 }
@@ -63,9 +71,9 @@ async function fetchNewReleases(accessToken) {
   for (const offset of pages) {
     const { data } = await axios.get(
       `https://api.spotify.com/v1/browse/new-releases?limit=50&offset=${offset}`,
-      { headers: { Authorization: `Bearer ${accessToken}` } }
+      { headers: { Authorization: `Bearer ${accessToken}` }, timeout: REQUEST_TIMEOUT }
     );
-    releases = [...releases, ...data.albums.items];
+    releases.push(...data.albums.items);
   }
   return releases;
 }
@@ -120,24 +128,84 @@ async function computeMissedReleases(accessToken) {
   const missedArtists = followedArtists.filter((a) => !recentArtistIds.has(a.id));
 
   const releases = [];
-  for (const artist of missedArtists) {
-    try {
-      const artistReleases = await fetchRecentReleasesForArtist(accessToken, artist.id, sinceStr);
-      for (const release of artistReleases) {
-        releases.push({
-          artiste: artist.name,
-          titre: release.name,
-          type: release.album_type,
-          date: release.release_date,
-          image: release.images?.[0]?.url || '',
-          lienSpotify: release.external_urls.spotify,
-        });
+  let failures = 0;
+  let rateLimited = false;
+  let next = 0;
+
+  // Small worker pool: at most ARTIST_CONCURRENCY in-flight Spotify calls
+  const worker = async () => {
+    while (!rateLimited && next < missedArtists.length) {
+      const artist = missedArtists[next++];
+      try {
+        const artistReleases = await fetchRecentReleasesForArtist(accessToken, artist.id, sinceStr);
+        for (const release of artistReleases) {
+          releases.push({
+            artiste: artist.name,
+            titre: release.name,
+            type: release.album_type,
+            date: release.release_date,
+            image: release.images?.[0]?.url || '',
+            lienSpotify: release.external_urls.spotify,
+          });
+        }
+      } catch (e) {
+        if (e.response?.status === 429) rateLimited = true;
+        else failures++;
       }
-    } catch (e) {}
+    }
+  };
+  await Promise.all(Array.from({ length: ARTIST_CONCURRENCY }, worker));
+
+  if (rateLimited) {
+    const err = new Error(COOLDOWN_MESSAGE);
+    err.status = 503;
+    throw err;
+  }
+  if (failures > 0) {
+    console.warn(`computeMissedReleases : ${failures} artiste(s) en échec sur ${missedArtists.length}`);
   }
 
   releases.sort((a, b) => b.date.localeCompare(a.date));
   return releases;
+}
+
+// ---- Per-token cache (15 min) + in-flight dedupe, used by the HTTP routes ----
+
+const RESULT_TTL = 15 * 60 * 1000;
+const RESULT_MAX_ENTRIES = 500;
+const resultCache = new Map();
+const inflight = new Map();
+
+function cacheKey(accessToken, name) {
+  return `${name}:${crypto.createHash('sha256').update(accessToken).digest('hex')}`;
+}
+
+function cached(name, compute) {
+  return (accessToken) => {
+    const key = cacheKey(accessToken, name);
+    const hit = resultCache.get(key);
+    if (hit && hit.expiresAt > Date.now()) return Promise.resolve(hit.value);
+    if (hit) resultCache.delete(key);
+    if (inflight.has(key)) return inflight.get(key);
+
+    const p = (async () => compute(accessToken))()
+      .then((value) => {
+        if (resultCache.size >= RESULT_MAX_ENTRIES) resultCache.delete(resultCache.keys().next().value);
+        resultCache.set(key, { value, expiresAt: Date.now() + RESULT_TTL });
+        return value;
+      })
+      .finally(() => inflight.delete(key));
+    inflight.set(key, p);
+    return p;
+  };
+}
+
+const getMissedReleases = cached('missed', computeMissedReleases);
+const getSmartReleases = cached('smart', computeSmartReleases);
+
+function __resetResultCache() {
+  resultCache.clear();
+  inflight.clear();
 }
 
 async function getClientCredentialsToken() {
@@ -150,6 +218,7 @@ async function getClientCredentialsToken() {
       client_secret: clientSecret,
     }),
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    timeout: REQUEST_TIMEOUT,
   });
   return response.data.access_token;
 }
@@ -160,7 +229,7 @@ async function fetchDemoArtistImages(names) {
     names.map(async (name) => {
       const { data } = await axios.get(
         `https://api.spotify.com/v1/search?q=${encodeURIComponent(name)}&type=artist&limit=1`,
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: { Authorization: `Bearer ${token}` }, timeout: REQUEST_TIMEOUT }
       );
       const artist = data.artists.items[0];
       return {
@@ -180,5 +249,8 @@ module.exports = {
   fetchRecentReleasesForArtist,
   computeMissedReleases,
   computeSmartReleases,
+  getMissedReleases,
+  getSmartReleases,
+  __resetResultCache,
   fetchDemoArtistImages,
 };

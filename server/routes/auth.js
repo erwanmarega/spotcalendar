@@ -108,6 +108,20 @@ router.post('/refresh-token', async (req, res) => {
         sameSite: isProd ? 'strict' : 'lax',
         maxAge: 30 * 24 * 60 * 60 * 1000,
       });
+
+      // Spotify rotated the refresh token: keep the stored copy in sync
+      try {
+        const meResponse = await axios.get('https://api.spotify.com/v1/me', {
+          headers: { Authorization: `Bearer ${response.data.access_token}` },
+          timeout: 10000,
+        });
+        if (meResponse.data?.id) {
+          db.prepare('UPDATE users SET refresh_token = ? WHERE user_id = ?')
+            .run(encrypt(response.data.refresh_token), meResponse.data.id);
+        }
+      } catch (dbErr) {
+        console.error('Erreur lors de la mise à jour du refresh token :', dbErr.message);
+      }
     }
 
     res.json({ message: 'Tokens rafraîchis' });

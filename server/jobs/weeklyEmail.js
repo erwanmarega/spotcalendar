@@ -19,15 +19,20 @@ cron.schedule('0 9 * * 1', async () => {
         const token = generateUnsubscribeToken(user.user_id);
         const unsubscribeUrl = `${process.env.SERVER_URL}/api/unsubscribe/${token}`;
         await sendMissedReleasesEmail(user.email, releases, unsubscribeUrl);
-        console.log(`[CRON] Email envoyé à ${user.email} (${releases.length} sorties)`);
+        console.log(`[CRON] Email envoyé à l'utilisateur ${user.user_id} (${releases.length} sorties)`);
       } else {
-        console.log(`[CRON] Aucune sortie pour ${user.email}`);
+        console.log(`[CRON] Aucune sortie pour l'utilisateur ${user.user_id}`);
       }
 
       db.prepare('UPDATE users SET last_email_sent = ? WHERE user_id = ?')
         .run(new Date().toISOString(), user.user_id);
     } catch (e) {
-      console.error(`[CRON] Erreur pour ${user.email}:`, e.message);
+      if (e.response?.status === 400 && e.response?.data?.error === 'invalid_grant') {
+        db.prepare('UPDATE users SET email_notifications = 0 WHERE user_id = ?').run(user.user_id);
+        console.warn(`[CRON] Refresh token révoqué pour l'utilisateur ${user.user_id}, notifications désactivées`);
+        continue;
+      }
+      console.error(`[CRON] Erreur pour l'utilisateur ${user.user_id}:`, e.message);
     }
   }
 

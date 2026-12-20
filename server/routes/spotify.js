@@ -1,6 +1,6 @@
 const express = require('express');
 const axios = require('axios');
-const { computeMissedReleases, computeSmartReleases, fetchDemoArtistImages } = require('../services/spotifyService');
+const { getMissedReleases, getSmartReleases, fetchDemoArtistImages } = require('../services/spotifyService');
 
 const router = express.Router();
 
@@ -41,6 +41,10 @@ router.get('/spotify/:path(*)', async (req, res) => {
     return res.status(401).json({ error: "Aucun token d'accès" });
   }
 
+  if (req.params.path.length > 200) {
+    return res.status(400).json({ error: 'Chemin invalide' });
+  }
+
   const cleanPath = req.params.path.replace(/\/+$/, '');
   if (!ALLOWED_SPOTIFY_PATHS.some((re) => re.test(cleanPath))) {
     return res.status(403).json({ error: 'Endpoint Spotify non autorisé' });
@@ -51,6 +55,7 @@ router.get('/spotify/:path(*)', async (req, res) => {
     const spotifyUrl = `https://api.spotify.com/v1/${cleanPath}${queryString}`;
     const response = await axios.get(spotifyUrl, {
       headers: { Authorization: `Bearer ${accessToken}` },
+      timeout: 10000,
     });
     res.json(response.data);
   } catch (error) {
@@ -66,10 +71,13 @@ router.get('/missed-releases', async (req, res) => {
   }
 
   try {
-    const releases = await computeMissedReleases(accessToken);
+    const releases = await getMissedReleases(accessToken);
     res.json(releases);
   } catch (error) {
     console.error('Erreur missed-releases :', error.message);
+    if (error.status === 503) {
+      return res.status(503).json({ error: error.message });
+    }
     res.status(error.response?.status || 500).json({ error: 'Erreur lors du calcul des sorties manquées' });
   }
 });
@@ -81,10 +89,13 @@ router.get('/smart-releases', async (req, res) => {
   }
 
   try {
-    const releases = await computeSmartReleases(accessToken);
+    const releases = await getSmartReleases(accessToken);
     res.json(releases);
   } catch (error) {
     console.error('Erreur smart-releases :', error.message);
+    if (error.status === 503) {
+      return res.status(503).json({ error: error.message });
+    }
     res.status(error.response?.status || 500).json({ error: 'Erreur lors du calcul des smart releases' });
   }
 });

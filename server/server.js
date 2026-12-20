@@ -2,7 +2,9 @@ const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const helmet = require('helmet');
+const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
+const { ipKeyGenerator } = require('express-rate-limit');
 const path = require('path');
 require('dotenv').config({ path: `.env.${process.env.NODE_ENV || 'development'}` });
 
@@ -48,6 +50,28 @@ const authLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Trop de tentatives, réessaie plus tard' },
+});
+
+const unsubscribeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Trop de requêtes, réessaie plus tard' },
+});
+
+// Heavy Spotify fan-out routes: limited per user (hashed access token), IP as fallback
+const heavyReleasesLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const token = req.cookies?.access_token;
+    if (token) return `t:${crypto.createHash('sha256').update(token).digest('hex')}`;
+    return ipKeyGenerator(req.ip);
+  },
+  message: { error: 'Trop de requêtes, réessaie plus tard' },
 });
 
 const emailLimiter = rateLimit({
@@ -96,7 +120,8 @@ app.use('/api/public/artists', publicArtistsLimiter);
 app.use('/api/public/search', publicSearchLimiter);
 app.use('/api/public/import', publicImportLimiter);
 app.use(['/api/token', '/api/refresh-token'], authLimiter);
-app.use(['/api/test-email', '/api/unsubscribe'], emailLimiter);
+app.use('/api/test-email', emailLimiter);
+app.use('/api/unsubscribe', unsubscribeLimiter);
 
 const allowedOrigins = [process.env.SERVER_URL].filter(Boolean);
 
@@ -114,9 +139,27 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+app.use(['/api/missed-releases', '/api/smart-releases'], heavyReleasesLimiter);
 
 if (!process.env.REDIRECT_URI) {
   throw new Error('REDIRECT_URI is not defined in .env file');
+}
+
+if (process.env.NODE_ENV === 'production') {
+  const missing = ['SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET', 'SERVER_URL', 'ENCRYPTION_SECRET']
+    .filter((name) => !process.env[name]);
+  if (missing.length > 0) {
+    throw new Error(`Missing required environment variables: ${missing.join(', ')}`);
+  }
+}
+if (process.env.ENCRYPTION_SECRET && !/^[0-9a-f]{64}$/i.test(process.env.ENCRYPTION_SECRET)) {
+  throw new Error('ENCRYPTION_SECRET must be a 64-char hex string (32 bytes)');
+}
+if (!process.env.UNSUBSCRIBE_SECRET || process.env.UNSUBSCRIBE_SECRET.length < 32) {
+  console.warn('UNSUBSCRIBE_SECRET is missing or shorter than 32 characters');
+}
+if (!process.env.RESEND_API_KEY) {
+  console.warn('RESEND_API_KEY is not defined: emails are disabled');
 }
 
 app.use('/api', authRoutes);
@@ -126,6 +169,16 @@ app.use('/api', publicRoutes);
 
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'front', 'index.html'));
+});
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error('Erreur serveur :', err.message);
+  let status = err.status || err.statusCode || 500;
+  if (err.type === 'entity.parse.failed') status = 400;
+  else if (err.message && err.message.startsWith('Origine non autorisée par CORS')) status = 403;
+  if (status < 400 || status > 599) status = 500;
+  res.status(status).json({ error: 'Erreur serveur' });
 });
 
 const port = process.env.PORT || 3000;
