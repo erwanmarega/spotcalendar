@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const { corsDelegate } = require('./utils/corsDelegate');
 const cookieParser = require('cookie-parser');
 const helmet = require('helmet');
 const crypto = require('crypto');
@@ -156,16 +157,7 @@ app.use('/api/guest-subscription', guestManageLimiter);
 
 const allowedOrigins = [process.env.SERVER_URL].filter(Boolean);
 
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      callback(new Error(`Origine non autorisée par CORS: ${origin}`));
-    }
-  },
-  credentials: true,
-}));
+app.use(cors(corsDelegate(allowedOrigins)));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const db = require('../db');
 const { sendGuestConfirmationEmail, describeError } = require('../services/emailService');
 const { purgeStalePending, normalizeForCap } = require('../services/guestSubscriptionService');
+const { apiPublicUrl } = require('../utils/publicUrl');
 
 const router = express.Router();
 
@@ -125,7 +126,7 @@ router.post('/guest-subscription', async (req, res) => {
     );
 
     // Not awaited: response time must not reveal whether a mail was sent
-    const confirmUrl = `${process.env.SERVER_URL}/api/guest-subscription/confirm/${confirmToken}`;
+    const confirmUrl = `${apiPublicUrl()}/api/guest-subscription/confirm/${confirmToken}`;
     sendGuestConfirmationEmail(email, confirmUrl).catch((e) => {
       console.error('Erreur envoi email de confirmation :', describeError(e));
     });

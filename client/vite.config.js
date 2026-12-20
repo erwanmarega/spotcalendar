@@ -35,6 +35,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,svg}"],
+        // Never answer API URLs (email links, OAuth) with the cached SPA shell.
+        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],

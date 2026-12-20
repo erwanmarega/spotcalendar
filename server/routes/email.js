@@ -3,6 +3,7 @@ const axios = require('axios');
 const db = require('../db');
 const { sendMissedReleasesEmail, generateUnsubscribeToken, getUserIdFromToken } = require('../services/emailService');
 const { computeMissedReleases } = require('../services/spotifyService');
+const { apiPublicUrl } = require('../utils/publicUrl');
 
 const router = express.Router();
 
@@ -68,7 +69,7 @@ router.post('/test-email', async (req, res) => {
     }
 
     const token = generateUnsubscribeToken(user.user_id);
-    const unsubscribeUrl = `${process.env.SERVER_URL}/api/unsubscribe/${token}`;
+    const unsubscribeUrl = `${apiPublicUrl()}/api/unsubscribe/${token}`;
     await sendMissedReleasesEmail(user.email, releases, unsubscribeUrl);
     res.json({ message: `Email de test envoyé à ${user.email} avec ${releases.length} sorties` });
   } catch (error) {

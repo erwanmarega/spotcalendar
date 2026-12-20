@@ -3,6 +3,7 @@ const db = require('../db');
 const catalog = require('../services/catalogService');
 const { sendGuestDigestEmail, generateUnsubscribeToken, describeError } = require('../services/emailService');
 const { purgeStalePending } = require('../services/guestSubscriptionService');
+const { apiPublicUrl } = require('../utils/publicUrl');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -92,7 +93,7 @@ async function processRows() {
       const releases = all.filter((r) => padDate(r.date) >= releaseCutoff);
       if (releases.length > 0) {
         const token = generateUnsubscribeToken(`g:${row.id}`);
-        const unsubscribeUrl = `${process.env.SERVER_URL}/api/unsubscribe/${token}`;
+        const unsubscribeUrl = `${apiPublicUrl()}/api/unsubscribe/${token}`;
         await throttledSend(row.email, releases, unsubscribeUrl);
         console.log(`[CRON] Récap envoyé à l'abonné ${row.id} (${releases.length} sorties)`);
       } else {
