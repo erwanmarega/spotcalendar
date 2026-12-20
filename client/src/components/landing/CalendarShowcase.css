@@ -274,7 +274,7 @@
   display: grid;
   place-items: center;
   border-radius: 999px;
-  background: var(--green);
+  background: var(--accent);
   color: var(--bg);
   font-family: var(--font-mono);
   font-size: 10px;
@@ -464,8 +464,8 @@
 .cs-bar__fill.is-peach {
   background: var(--peach);
 }
-.cs-bar__fill.is-green {
-  background: var(--green);
+.cs-bar__fill.is-accent-d {
+  background: var(--accent-d);
 }
 
 /* Click-driven layout (mobile and reduced motion) */

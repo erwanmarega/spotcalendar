@@ -92,3 +92,13 @@ export const getDaysLabel = (date, today) => {
   if (d === -1) return "Hier";
   return `Il y a ${-d} j`;
 };
+
+// Only allow https links to Spotify domains; anything else becomes an inert "#".
+export const safeSpotifyUrl = (url) => {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    if (u.protocol === "https:" && (host === "spotify.com" || host.endsWith(".spotify.com") || host === "spotify.link")) return u.href;
+  } catch { /* invalid URL */ }
+  return "#";
+};

@@ -38,6 +38,16 @@ function stubBrowser({ reduced = false, mobile = false } = {}) {
   window.scrollTo = vi.fn();
 }
 
+function stubStorage(initial = {}) {
+  const store = { ...initial };
+  vi.stubGlobal('localStorage', {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: (k) => { delete store[k]; },
+  });
+  return store;
+}
+
 function renderLanding() {
   return render(
     <MemoryRouter initialEntries={['/']}>
@@ -98,6 +108,28 @@ describe('Landing', () => {
       expect(await screen.findByText('Page Calendrier')).toBeInTheDocument();
     });
 
+    it('Commencer sans compte active le mode invité et mène à /calendar', async () => {
+      const store = stubStorage();
+      const user = userEvent.setup();
+      renderLanding();
+      const [btn] = screen.getAllByRole('button', { name: 'Commencer sans compte' });
+      await user.click(btn);
+      expect(store['spotcal:guestMode']).toBe('1');
+      expect(await screen.findByText('Page Calendrier')).toBeInTheDocument();
+    });
+
+    it('précise que la connexion Spotify est sur invitation', () => {
+      renderLanding();
+      expect(screen.getAllByText(/Connexion Spotify sur invitation pendant la bêta/).length).toBeGreaterThan(0);
+    });
+
+    it('un invité qui revient voit "Ouvrir mon calendrier" sans le bouton sans compte', async () => {
+      stubStorage({ 'spotcal:guestMode': '1' });
+      renderLanding();
+      expect((await screen.findAllByRole('button', { name: 'Ouvrir mon calendrier' })).length).toBeGreaterThan(0);
+      expect(screen.queryByRole('button', { name: 'Commencer sans compte' })).not.toBeInTheDocument();
+    });
+
     it('le bouton du header affiche "Se connecter" et mène à /login', async () => {
       const user = userEvent.setup();
       renderLanding();
@@ -140,14 +172,6 @@ describe('Landing', () => {
     renderLanding();
     await waitFor(() => expect(checkTokens).toHaveBeenCalled());
     expect(screen.getByRole('button', { name: 'Se connecter' })).toBeInTheDocument();
-  });
-
-  it('Continuer avec Deezer affiche le toast "Deezer arrive bientôt !"', async () => {
-    const user = userEvent.setup();
-    renderLanding();
-    const [btn] = screen.getAllByRole('button', { name: /continuer avec deezer/i });
-    await user.click(btn);
-    expect(await screen.findByText('Deezer arrive bientôt !')).toBeInTheDocument();
   });
 
   describe('footer', () => {

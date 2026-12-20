@@ -1,8 +1,9 @@
 import PropTypes from "prop-types";
 import { useRef } from "react";
+import SpotifyAttribution from "../SpotifyAttribution";
 import { RELEASES } from "./data";
 import { useInView, useScrollProgress } from "./hooks";
-import { AuthCtas, LogoMark, Wordmark } from "./shared";
+import { AuthCtas, AppInitial, Wordmark } from "./shared";
 import "./FinalCta.css";
 
 // Scattered start positions (viewport units) and rotations, one per cover.
@@ -17,7 +18,7 @@ const SCATTER = [
   { x: 14, y: 22, r: -18 },
 ];
 
-const FinalCta = ({ isLoggedIn, onSpotify, onDeezer, onDemo, onPrivacy }) => {
+const FinalCta = ({ isLoggedIn, onGuest, onSpotify, onDemo, onPrivacy }) => {
   const sectionRef = useRef(null);
   const revealRef = useInView();
   useScrollProgress(sectionRef, { mode: "view" });
@@ -30,7 +31,7 @@ const FinalCta = ({ isLoggedIn, onSpotify, onDeezer, onDemo, onPrivacy }) => {
             <div className="fc__vinyl">
               <div className="fc__disc">
                 <span className="fc__label">
-                  <LogoMark size={28} />
+                  <AppInitial size={28} />
                 </span>
               </div>
             </div>
@@ -61,7 +62,7 @@ const FinalCta = ({ isLoggedIn, onSpotify, onDeezer, onDemo, onPrivacy }) => {
             Ne rate plus <span className="sc-serif">aucune sortie.</span>
           </h2>
           <p className="fc__sub">Gratuit pendant la beta · Aucune carte requise</p>
-          <AuthCtas align="center" isLoggedIn={isLoggedIn} onSpotify={onSpotify} onDeezer={onDeezer} onDemo={onDemo} />
+          <AuthCtas align="center" isLoggedIn={isLoggedIn} onGuest={onGuest} onSpotify={onSpotify} onDemo={onDemo} />
         </div>
       </div>
 
@@ -76,6 +77,7 @@ const FinalCta = ({ isLoggedIn, onSpotify, onDeezer, onDemo, onPrivacy }) => {
           </button>
           <a href="mailto:maregaerwan@gmail.com">Contact</a>
           <span>Made with ♡ in Paris</span>
+          <SpotifyAttribution />
         </div>
       </footer>
     </section>
@@ -84,8 +86,8 @@ const FinalCta = ({ isLoggedIn, onSpotify, onDeezer, onDemo, onPrivacy }) => {
 
 FinalCta.propTypes = {
   isLoggedIn: PropTypes.bool,
+  onGuest: PropTypes.func,
   onSpotify: PropTypes.func,
-  onDeezer: PropTypes.func,
   onDemo: PropTypes.func,
   onPrivacy: PropTypes.func,
 };

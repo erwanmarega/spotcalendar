@@ -203,7 +203,7 @@ const GenresStep = () => (
         <div key={b.label} className="cs-bar">
           <span className="cs-bar__label">{b.label}</span>
           <span className="cs-bar__track">
-            <span className={`cs-bar__fill ${i % 2 ? "is-green" : "is-peach"}`} style={{ width: `${b.w}%` }} />
+            <span className={`cs-bar__fill ${i % 2 ? "is-accent-d" : "is-peach"}`} style={{ width: `${b.w}%` }} />
           </span>
         </div>
       ))}

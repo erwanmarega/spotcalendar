@@ -1,8 +1,10 @@
+import SpotifyAttribution from "../SpotifyAttribution";
 import PropTypes from "prop-types";
 import { Avatar } from "./primitives";
 import { getReleaseTag } from "./helpers";
 import { SideNav } from "./Tabs";
-import { BG, SURF, SURF2, SURF3, HAIR, HAIR2, INK, INK_S, INK_M, GREEN } from "./theme";
+import { exitGuestMode } from "./guestArtists";
+import { SURF, SURF2, SURF3, HAIR, HAIR2, INK, INK_S, INK_M, ACCENT, SPOTIFY_GREEN } from "./theme";
 
 const Sidebar = ({
   sidebarOuverte, setSidebarOuverte,
@@ -11,7 +13,7 @@ const Sidebar = ({
   ongletActif, setOngletActif, onOpenArtist,
   chargement, artistesFiltres, artistesCount,
   artistReleaseTagMap, artisteChoisi,
-  isDemo, emailEnabled, onToggleEmail, utilisateur,
+  isDemo, isGuest = false, onManageArtists, emailEnabled, onToggleEmail, utilisateur,
 }) => (
   <>
     <button
@@ -37,11 +39,7 @@ const Sidebar = ({
     >
       <div style={{ padding:"22px 22px 16px", display:"flex", alignItems:"center", justifyContent:"space-between" }}>
         <button onClick={() => navigate("/")} style={{ display:"inline-flex", alignItems:"center", gap:10, fontWeight:700, fontSize:16, letterSpacing:"-0.01em", color:INK }}>
-          <span style={{ width:26, height:26, background:GREEN, borderRadius:7, position:"relative", display:"grid", placeItems:"center", flexShrink:0 }}>
-            <span style={{ position:"absolute", top:-3, left:6, right:6, height:5, borderLeft:`2px solid ${GREEN}`, borderRight:`2px solid ${GREEN}` }}/>
-            <span style={{ width:6, height:6, background:BG, borderRadius:"50%" }}/>
-          </span>
-          <span>Spot<span style={{ color:INK_M, fontWeight:500 }}>Calendar</span></span>
+          <span style={{ fontFamily:"'Fraunces',serif", fontWeight:500, fontSize:"1.12em", letterSpacing:"-0.01em" }}>Sillon</span>
         </button>
         <button
           onClick={deconnexion}
@@ -107,15 +105,15 @@ const Sidebar = ({
                   onMouseLeave={e => { if(!isActive) e.currentTarget.style.background="transparent"; }}
                 >
                   {tag && (
-                    <span style={{ position:"absolute", left:4, top:"50%", transform:"translateY(-50%)", width:4, height:4, borderRadius:"50%", background:GREEN, boxShadow:"0 0 0 3px rgba(29,185,84,.15)" }}/>
+                    <span style={{ position:"absolute", left:4, top:"50%", transform:"translateY(-50%)", width:4, height:4, borderRadius:"50%", background:ACCENT, boxShadow:"0 0 0 3px rgba(244,237,224,.15)" }}/>
                   )}
                   <Avatar name={artiste.name} image={artiste.images?.[0]?.url} size={38} />
                   <div style={{ flex:1, minWidth:0 }}>
-                    <b style={{ display:"block", fontSize:13.5, fontWeight:500, color:INK, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{artiste.name}</b>
+                    <b title={artiste.name} style={{ display:"block", fontSize:13.5, fontWeight:500, color:INK, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{artiste.name}</b>
                     <span style={{ display:"block", fontSize:11.5, color:INK_M }}>{artiste.genres?.[0] || "Artiste"}</span>
                   </div>
                   {tagStr && (
-                    <span style={{ fontFamily:'"JetBrains Mono",monospace', fontSize:10, color:GREEN, padding:"3px 7px", background:"rgba(29,185,84,.14)", borderRadius:999, flexShrink:0 }}>{tagStr}</span>
+                    <span style={{ fontFamily:'"JetBrains Mono",monospace', fontSize:10, color:ACCENT, padding:"3px 7px", background:"rgba(244,237,224,.14)", borderRadius:999, flexShrink:0 }}>{tagStr}</span>
                   )}
                 </button>
               );
@@ -123,7 +121,7 @@ const Sidebar = ({
       </div>
 
       <div style={{ padding:"12px 16px 16px", borderTop:`1px solid ${HAIR2}`, display:"flex", flexDirection:"column", gap:10 }}>
-        {!isDemo && (
+        {!isDemo && !isGuest && (
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, padding:"10px 12px", background:SURF2, border:`1px solid ${HAIR}`, borderRadius:12 }}>
             <div>
               <b style={{ fontSize:12.5, fontWeight:500, display:"block", color:INK }}>Récap du lundi</b>
@@ -135,17 +133,45 @@ const Sidebar = ({
               aria-checked={emailEnabled}
               aria-label="Récap du lundi par email"
               onClick={onToggleEmail}
-              style={{ width:32, height:18, background:emailEnabled?GREEN:SURF3, borderRadius:999, position:"relative", cursor:"pointer", flexShrink:0, border:"none", transition:"background .2s" }}
+              style={{ width:32, height:18, background:emailEnabled?ACCENT:SURF3, borderRadius:999, position:"relative", cursor:"pointer", flexShrink:0, border:"none", transition:"background .2s" }}
             >
               <span style={{ position:"absolute", width:14, height:14, borderRadius:"50%", background:"#fff", top:2, right:emailEnabled?2:undefined, left:emailEnabled?undefined:2, boxShadow:"0 1px 2px rgba(0,0,0,.3)", transition:"all .2s" }}/>
             </button>
           </div>
         )}
-        {isDemo ? (
+        {isGuest ? (
+          <>
+            <span style={{ fontSize:10.5, fontWeight:600, letterSpacing:"0.1em", textTransform:"uppercase", color:INK_M }}>Mode sans compte</span>
+            <button
+              type="button"
+              onClick={onManageArtists}
+              style={{ width:"100%", background:SURF2, color:INK, border:`1px solid ${HAIR}`, fontWeight:600, fontSize:13, padding:"8px 0", borderRadius:999, cursor:"pointer" }}
+            >
+              Gérer mes artistes
+            </button>
+            <button
+              onClick={() => navigate("/login")}
+              style={{ width:"100%", display:"inline-flex", alignItems:"center", justifyContent:"center", gap:8, background:SPOTIFY_GREEN, color:"#000", fontWeight:700, fontSize:13.5, padding:"8px 0", borderRadius:999, border:"none", cursor:"pointer" }}
+            >
+              <img src="/brand/spotify-icon-black.svg" width={21} height={20} alt="" style={{ display:"block" }} />
+              Se connecter avec Spotify
+            </button>
+            <button
+              type="button"
+              onClick={() => { exitGuestMode(); navigate("/", { replace:true }); }}
+              style={{ fontSize:11, color:INK_M, background:"none", border:"none", padding:0, cursor:"pointer", textDecoration:"underline", alignSelf:"center" }}
+            >
+              Quitter le mode sans compte
+            </button>
+          </>
+        ) : isDemo ? (
           <button
             onClick={() => navigate("/login")}
-            style={{ width:"100%", background:GREEN, color:"#000", fontWeight:700, fontSize:13.5, padding:"10px 0", borderRadius:999, border:"none", cursor:"pointer" }}
-          >Se connecter avec Spotify</button>
+            style={{ width:"100%", display:"inline-flex", alignItems:"center", justifyContent:"center", gap:8, background:SPOTIFY_GREEN, color:"#000", fontWeight:700, fontSize:13.5, padding:"8px 0", borderRadius:999, border:"none", cursor:"pointer" }}
+          >
+            <img src="/brand/spotify-icon-black.svg" width={21} height={20} alt="" style={{ display:"block" }} />
+            Se connecter avec Spotify
+          </button>
         ) : (
           <div style={{ display:"flex", alignItems:"center", gap:10, padding:8, borderRadius:10 }}>
             <Avatar name={utilisateur?.display_name||"U"} image={utilisateur?.images?.[0]?.url} size={30} />
@@ -155,6 +181,9 @@ const Sidebar = ({
             </div>
           </div>
         )}
+        <div className="hidden md:flex" style={{ justifyContent:"center", marginTop:4 }}>
+          <SpotifyAttribution color={INK_M} />
+        </div>
       </div>
     </aside>
   </>
@@ -176,6 +205,8 @@ Sidebar.propTypes = {
   artistReleaseTagMap: PropTypes.object.isRequired,
   artisteChoisi: PropTypes.object,
   isDemo: PropTypes.bool.isRequired,
+  isGuest: PropTypes.bool,
+  onManageArtists: PropTypes.func,
   emailEnabled: PropTypes.bool.isRequired,
   onToggleEmail: PropTypes.func.isRequired,
   utilisateur: PropTypes.object,

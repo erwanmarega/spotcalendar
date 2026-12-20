@@ -124,3 +124,29 @@ export const setEmailPreferences = async (enabled) => {
   }
   return response.json();
 };
+
+const publicRequest = async (path, options = {}) => {
+  const response = await fetch(`${API_BASE_URL}/api/public/${path}`, options);
+  if (!response.ok) {
+    let errorData = {};
+    try { errorData = await response.json(); } catch { /* non-JSON body */ }
+    throw new Error(errorData?.error || `Erreur HTTP : ${response.status}`);
+  }
+  return response.json();
+};
+
+export const searchArtists = (q) =>
+  publicRequest(`search?q=${encodeURIComponent(q)}`, { method: 'GET' });
+
+export const getPublicReleases = (artistIds) =>
+  publicRequest('releases', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ artistIds }),
+  });
+
+export const getPublicArtistAlbums = (id) =>
+  publicRequest(`artists/${encodeURIComponent(id)}/albums`, { method: 'GET' });
+
+export const importPlaylist = (url) =>
+  publicRequest(`import/playlist?url=${encodeURIComponent(url)}`, { method: 'GET' });

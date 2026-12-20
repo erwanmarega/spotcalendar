@@ -71,16 +71,16 @@ async function login() {
   });
 }
 
-console.log('[Spotcalendar] Background service worker started');
-console.log('[Spotcalendar] Redirect URL:', chrome.identity.getRedirectURL());
+console.log('[Sillon] Background service worker started');
+console.log('[Sillon] Redirect URL:', chrome.identity.getRedirectURL());
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  console.log('[Spotcalendar] Message received:', message.type);
+  console.log('[Sillon] Message received:', message.type);
   if (message.type === 'LOGIN') {
     login()
       .then(() => sendResponse({ success: true }))
       .catch(e => {
-        console.error('[Spotcalendar] Login error:', e);
+        console.error('[Sillon] Login error:', e);
         sendResponse({ success: false, error: e.message });
       });
     return true;

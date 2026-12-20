@@ -90,4 +90,24 @@ describe('Login', () => {
     await user.click(button);
     expect(typeof sessionStorage.getItem('oauth_state')).toBe('string');
   });
+
+  it('"Commencer sans compte" enables guest mode and goes to /calendar', async () => {
+    const store = {};
+    vi.stubGlobal('localStorage', {
+      getItem: (k) => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+      removeItem: (k) => { delete store[k]; },
+    });
+    renderLogin();
+    await userEvent.click(await screen.findByRole('button', { name: 'Commencer sans compte' }));
+    expect(store['spotcal:guestMode']).toBe('1');
+    expect(await screen.findByText('Page Calendrier')).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it('presents Spotify login as invitation-only', async () => {
+    renderLogin();
+    expect(await screen.findByRole('button', { name: /Se connecter avec Spotify/ })).toBeInTheDocument();
+    expect(screen.getByText(/Sur invitation pendant la bêta/)).toBeInTheDocument();
+  });
 });

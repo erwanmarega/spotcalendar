@@ -7,7 +7,7 @@ export default function AuthPrompt({ onLogin }) {
           <path d="M16 2v4M8 2v4M3 10h18" />
         </svg>
       </div>
-      <h2 className="text-white text-xl font-bold mb-2">Spotcalendar</h2>
+      <h2 className="text-white text-xl font-bold mb-2">Sillon</h2>
       <p className="text-[#B3B3B3] text-sm mb-8 leading-relaxed">
         Visualise les sorties de tes artistes Spotify directement ici, sans quitter Spotify.
       </p>

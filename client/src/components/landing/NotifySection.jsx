@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useScrollProgress, useInView } from "./hooks";
 import { RELEASES } from "./data";
-import { LogoMark } from "./shared";
+import { AppInitial } from "./shared";
 import "./NotifySection.css";
 
 const NOTIFS = RELEASES.slice(0, 4);
@@ -34,8 +34,8 @@ const NotifySection = () => {
                 style={{ "--i": i, "--has-next": i < NOTIFS.length - 1 ? 1 : 0 }}
               >
                 <div className="sc-notify__head">
-                  <LogoMark size={18} />
-                  <span className="sc-notify__app">SpotCalendar</span>
+                  <AppInitial size={18} />
+                  <span className="sc-notify__app">Sillon</span>
                   <span className="sc-notify__now">· maintenant</span>
                 </div>
                 <div className="sc-notify__body">

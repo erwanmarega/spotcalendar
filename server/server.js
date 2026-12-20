@@ -11,6 +11,7 @@ require('./jobs/weeklyEmail');
 const authRoutes = require('./routes/auth');
 const spotifyRoutes = require('./routes/spotify');
 const emailRoutes = require('./routes/email');
+const publicRoutes = require('./routes/public');
 
 const app = express();
 
@@ -57,7 +58,43 @@ const emailLimiter = rateLimit({
   message: { error: "Trop d'envois d'emails, réessaie plus tard" },
 });
 
+const publicSearchLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Trop de recherches, réessaie plus tard' },
+});
+
+const publicImportLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Trop d'imports, réessaie plus tard" },
+});
+
+const publicReleasesLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Trop de requêtes, réessaie plus tard' },
+});
+
+const publicArtistsLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Trop de requêtes, réessaie plus tard' },
+});
+
 app.use('/api', globalLimiter);
+app.use('/api/public/releases', publicReleasesLimiter);
+app.use('/api/public/artists', publicArtistsLimiter);
+app.use('/api/public/search', publicSearchLimiter);
+app.use('/api/public/import', publicImportLimiter);
 app.use(['/api/token', '/api/refresh-token'], authLimiter);
 app.use(['/api/test-email', '/api/unsubscribe'], emailLimiter);
 
@@ -85,6 +122,7 @@ if (!process.env.REDIRECT_URI) {
 app.use('/api', authRoutes);
 app.use('/api', spotifyRoutes);
 app.use('/api', emailRoutes);
+app.use('/api', publicRoutes);
 
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'front', 'index.html'));

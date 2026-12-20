@@ -34,10 +34,10 @@ export default function App() {
       if (response?.success) {
         setAuthenticated(true);
       } else {
-        console.error("[Spotcalendar] Login failed:", response?.error);
+        console.error("[Sillon] Login failed:", response?.error);
       }
     } catch (e) {
-      console.error("[Spotcalendar] sendMessage error:", e);
+      console.error("[Sillon] sendMessage error:", e);
     }
   };
 
