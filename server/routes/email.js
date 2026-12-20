@@ -47,7 +47,7 @@ router.post('/email-preferences', async (req, res) => {
   }
 });
 
-router.get('/test-email', async (req, res) => {
+router.post('/test-email', async (req, res) => {
   const accessToken = req.cookies.access_token;
   if (!accessToken) {
     return res.status(401).json({ error: "Aucun token d'accès" });
@@ -73,7 +73,7 @@ router.get('/test-email', async (req, res) => {
     res.json({ message: `Email de test envoyé à ${user.email} avec ${releases.length} sorties` });
   } catch (error) {
     console.error('Erreur test-email :', error.message);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Erreur lors de l’envoi de l’email de test' });
   }
 });
 
