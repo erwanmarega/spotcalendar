@@ -4,8 +4,11 @@ const db = require('../db');
 const { sendGuestConfirmationEmail, describeError } = require('../services/emailService');
 const { purgeStalePending, normalizeForCap } = require('../services/guestSubscriptionService');
 const { apiPublicUrl } = require('../utils/publicUrl');
+const { formPageHeaders } = require('../utils/formPageHeaders');
 
 const router = express.Router();
+
+router.use('/guest-subscription/confirm', formPageHeaders);
 
 const LOCAL_RE = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/;
 const DOMAIN_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;

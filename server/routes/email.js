@@ -4,8 +4,11 @@ const db = require('../db');
 const { sendMissedReleasesEmail, generateUnsubscribeToken, getUserIdFromToken } = require('../services/emailService');
 const { computeMissedReleases } = require('../services/spotifyService');
 const { apiPublicUrl } = require('../utils/publicUrl');
+const { formPageHeaders } = require('../utils/formPageHeaders');
 
 const router = express.Router();
+
+router.use('/unsubscribe', formPageHeaders);
 
 router.get('/email-preferences', async (req, res) => {
   const accessToken = req.cookies.access_token;
