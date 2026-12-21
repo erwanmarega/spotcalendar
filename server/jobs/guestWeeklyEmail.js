@@ -4,6 +4,7 @@ const catalog = require('../services/catalogService');
 const { sendGuestDigestEmail, generateUnsubscribeToken, describeError } = require('../services/emailService');
 const { purgeStalePending } = require('../services/guestSubscriptionService');
 const { apiPublicUrl } = require('../utils/publicUrl');
+const { CRON_OPTIONS } = require('../utils/cronOptions');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -112,12 +113,12 @@ async function processRows() {
   console.log('[CRON] Récap hebdomadaire des abonnés sans compte terminé');
 }
 
-// 09:15 plus catch-up runs: rows already sent are skipped by the 6-day check
-cron.schedule('15 9,12,18 * * 1', runGuestDigest);
+// 09:15 Paris time plus catch-up runs: rows already sent are skipped by the 6-day check
+cron.schedule('15 9,12,18 * * 1', runGuestDigest, CRON_OPTIONS);
 
 cron.schedule('0 3 * * *', () => {
   const removed = purgeStalePending();
   console.log(`[CRON] ${removed} abonnement(s) en attente purgé(s)`);
-});
+}, CRON_OPTIONS);
 
 module.exports = { runGuestDigest, timing };

@@ -4,6 +4,7 @@ const { refreshSpotifyToken, computeMissedReleases } = require('../services/spot
 const { sendMissedReleasesEmail, generateUnsubscribeToken } = require('../services/emailService');
 const { decrypt } = require('../utils/tokenCrypto');
 const { apiPublicUrl } = require('../utils/publicUrl');
+const { CRON_OPTIONS } = require('../utils/cronOptions');
 
 cron.schedule('0 9 * * 1', async () => {
   console.log('[CRON] Démarrage envoi emails hebdomadaires...');
@@ -38,4 +39,4 @@ cron.schedule('0 9 * * 1', async () => {
   }
 
   console.log('[CRON] Emails hebdomadaires terminés');
-});
+}, CRON_OPTIONS);
