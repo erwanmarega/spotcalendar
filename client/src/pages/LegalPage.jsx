@@ -97,6 +97,11 @@ const LegalPage = () => {
               sont stockés dans des cookies <code className="bg-white/10 px-1 rounded text-sm">httpOnly</code> et ne sont
               jamais accessibles depuis le navigateur. Nous prenons toutes les précautions raisonnables pour protéger vos données.
             </p>
+            <p className="mt-3">
+              <strong className="text-white">Sauvegardes.</strong> Une copie chiffrée de la base de données est conservée
+              chaque nuit chez Cloudflare R2 (Europe de l’Ouest) pendant 5 semaines au maximum. Les données supprimées
+              disparaissent donc des sauvegardes dans ce délai.
+            </p>
           </section>
 
           <section>
@@ -124,6 +129,10 @@ const LegalPage = () => {
               >
                 politique de confidentialité
               </a>.
+            </p>
+            <p className="mt-3">
+              Une sauvegarde chiffrée de la base de données est stockée chez{" "}
+              <strong className="text-white">Cloudflare R2</strong> (Europe de l’Ouest) et conservée jusqu’à 5 semaines.
             </p>
           </section>
 
