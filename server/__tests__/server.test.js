@@ -64,3 +64,16 @@ it.each([undefined, 'x'.repeat(31), ' '.repeat(32)])('rejects invalid production
   expect(result.stderr).toContain('UNSUBSCRIBE_SECRET');
   expect(readdirSync(cwd)).toEqual([]);
 });
+
+it.each([
+  ['not-hex', 'BACKUP_ENCRYPTION_KEY must be a 64-char hex'],
+  [env.ENCRYPTION_SECRET, 'must differ from ENCRYPTION_SECRET'],
+])('rejects invalid BACKUP_ENCRYPTION_KEY at startup (%#)', (key, message) => {
+  const cwd = mkdtempSync(join(dir, 'startup-'));
+  const result = spawnSync(process.execPath, ['-e', 'require(process.argv[1])', require.resolve('../server.js')], {
+    cwd, encoding: 'utf8', env: { ...env, DATA_DIR: cwd, BACKUP_ENCRYPTION_KEY: key },
+  });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(message);
+  expect(readdirSync(cwd)).toEqual([]);
+});

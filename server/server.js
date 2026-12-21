@@ -9,6 +9,8 @@ const { ipKeyGenerator } = require('express-rate-limit');
 const path = require('path');
 require('dotenv').config({ path: `.env.${process.env.NODE_ENV || 'development'}` });
 
+const { getBackupConfig } = require('./services/backupService');
+
 if (!process.env.REDIRECT_URI) {
   throw new Error('REDIRECT_URI is not defined in .env file');
 }
@@ -22,6 +24,17 @@ if (process.env.NODE_ENV === 'production') {
 }
 if (process.env.ENCRYPTION_SECRET && !/^[0-9a-f]{64}$/i.test(process.env.ENCRYPTION_SECRET)) {
   throw new Error('ENCRYPTION_SECRET must be a 64-char hex string (32 bytes)');
+}
+if (process.env.BACKUP_ENCRYPTION_KEY) {
+  if (!/^[0-9a-f]{64}$/i.test(process.env.BACKUP_ENCRYPTION_KEY)) {
+    throw new Error('BACKUP_ENCRYPTION_KEY must be a 64-char hex string (32 bytes)');
+  }
+  if (process.env.BACKUP_ENCRYPTION_KEY.toLowerCase() === (process.env.ENCRYPTION_SECRET || '').toLowerCase()) {
+    throw new Error('BACKUP_ENCRYPTION_KEY must differ from ENCRYPTION_SECRET');
+  }
+}
+if (process.env.NODE_ENV === 'production' && !getBackupConfig()) {
+  console.warn('Database backups are disabled: BACKUP_* environment variables are incomplete');
 }
 if (!process.env.UNSUBSCRIBE_SECRET || process.env.UNSUBSCRIBE_SECRET.trim().length < 32) {
   if (process.env.NODE_ENV === 'production') throw new Error('UNSUBSCRIBE_SECRET must be at least 32 characters');
@@ -206,6 +219,7 @@ app.use((err, req, res, next) => {
 if (require.main === module) {
   require('./jobs/weeklyEmail');
   require('./jobs/guestWeeklyEmail');
+  require('./jobs/backupJob');
   const port = process.env.PORT || 3000;
   app.listen(port, () => {
     console.log(`Serveur démarré sur le port ${port}`);
