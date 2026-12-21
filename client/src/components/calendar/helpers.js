@@ -1,5 +1,7 @@
 import dayjs from "dayjs";
 
+export const dayKey = (d) => d.format("YYYY-MM-DD");
+
 export const getGreeting = () => {
   const h = dayjs().hour();
   if (h < 6)  return "Bonne nuit,";

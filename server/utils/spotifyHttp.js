@@ -1,7 +1,7 @@
 const axios = require('axios');
 
 // Share one FIFO queue across HTTP handlers and scheduled jobs in this process.
-function createSpotifyHttp(maxActive, maxQueued, maxWaitMs) {
+function createLimiter(maxActive, maxQueued, maxWaitMs) {
   let active = 0;
   const queue = [];
   const busy = () => Object.assign(new Error('Spotify est très sollicité, réessaie dans un instant'), { status: 503 });
@@ -32,10 +32,22 @@ function createSpotifyHttp(maxActive, maxQueued, maxWaitMs) {
     }
   }
 
+  return run;
+}
+
+function createSpotifyHttp(maxActive, maxQueued, maxWaitMs) {
+  const run = createLimiter(maxActive, maxQueued, maxWaitMs);
   const http = (config) => run(() => axios(config));
-  http.get = (url, config) => run(() => axios.get(url, config));
+  http.get = (url, config, beforeRequest, afterResponse) => run(async () => {
+    beforeRequest?.();
+    const response = await axios.get(url, config);
+    // Apply quota feedback before handing the HTTP slot to the next waiter.
+    afterResponse?.(response);
+    return response;
+  });
   return http;
 }
 
 module.exports = createSpotifyHttp(12, 100, 5000);
 module.exports.createSpotifyHttp = createSpotifyHttp;
+module.exports.createLimiter = createLimiter;

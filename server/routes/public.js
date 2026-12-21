@@ -5,6 +5,11 @@ const router = express.Router();
 
 function handleError(res, err) {
   if (err instanceof catalog.CatalogError) {
+    if (err.status === 503) {
+      const retryAfterSeconds = catalog.retryAfterSeconds();
+      res.set('Retry-After', String(retryAfterSeconds));
+      return res.status(503).json({ error: err.message, retryAfterSeconds });
+    }
     return res.status(err.status).json({ error: err.message });
   }
   console.error('Erreur catalogue public:', err.response?.status || 502);
@@ -34,7 +39,8 @@ router.post('/public/releases', async (req, res) => {
     return res.status(400).json({ error: 'Liste d’artistes invalide' });
   }
   try {
-    res.json({ releases: await catalog.getRecentReleases([...new Set(ids)]) });
+    const { releases, failed } = await catalog.getRecentReleasesDetailed(ids, { allowStale: true });
+    res.json(failed ? { releases, failed, retryAfterSeconds: catalog.retryAfterSeconds() } : { releases });
   } catch (err) {
     handleError(res, err);
   }

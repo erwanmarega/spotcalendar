@@ -78,7 +78,7 @@ describe('Calendar page (guest mode)', () => {
     renderCalendar();
 
     expect(await screen.findByText(/tes artistes sont enregistrés sur cet appareil/)).toBeInTheDocument();
-    await waitFor(() => expect(api.getPublicReleases).toHaveBeenCalledWith([id(1), id(2)]));
+    await waitFor(() => expect(api.getPublicReleases.mock.calls[0]?.[0]).toEqual([id(1), id(2)]));
     expect((await screen.findAllByText(/Titre Futur/)).length).toBeGreaterThan(0);
     expect(screen.queryByText('Mode démo')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -162,7 +162,7 @@ describe('Calendar page (guest mode)', () => {
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Fermer' }));
     await waitFor(() => expect(api.getPublicReleases).toHaveBeenCalledTimes(2));
-    expect(api.getPublicReleases).toHaveBeenLastCalledWith([id(2)]);
+    expect(api.getPublicReleases.mock.calls.at(-1)[0]).toEqual([id(2)]);
   });
 
   it('does not refetch releases when the panel is closed without changes', async () => {

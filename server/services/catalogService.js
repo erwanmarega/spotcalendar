@@ -1,5 +1,9 @@
 const axios = require('../utils/spotifyHttp');
 
+const releaseCache = require('./releaseCache');
+// Keep two shared HTTP slots available for searches during a calendar rush.
+const scheduleRelease = axios.createLimiter(10, 1024, 25000);
+
 const SPOTIFY_API = 'https://api.spotify.com/v1';
 const SPOTIFY_TOKEN_URL = 'https://accounts.spotify.com/api/token';
 
@@ -73,10 +77,26 @@ const COOLDOWN_MESSAGE = 'Spotify est très sollicité, réessaie dans un instan
 let spotifyCooldownUntil = 0;
 const inCooldown = () => Date.now() < spotifyCooldownUntil;
 
+function retryAfterSeconds() {
+  return Math.max(1, Math.ceil((spotifyCooldownUntil - Date.now()) / 1000));
+}
+
+function checkCooldown() {
+  if (inCooldown()) throw new CatalogError(503, COOLDOWN_MESSAGE);
+}
+
+function recordCooldown(res) {
+  if (res.status !== 429) return;
+  const wait = Math.max(Number(res.headers?.['retry-after']) || 5, 1);
+  spotifyCooldownUntil = Math.max(spotifyCooldownUntil, Date.now() + wait * 1000);
+  console.error('Spotify 429, cooldown', wait, 's');
+}
+
 let tokenState = { token: null, expiresAt: 0 };
 let tokenPromise = null;
 
 function __resetCaches() {
+  if (process.env.NODE_ENV === 'test') releaseCache('clear');
   Object.values(caches).forEach((c) => c.clear());
   tokenState = { token: null, expiresAt: 0 };
   tokenPromise = null;
@@ -121,7 +141,7 @@ function getToken(forceRefresh = false) {
 async function spotifyGet(path, params) {
   let refreshed = false;
   for (;;) {
-    if (inCooldown()) throw new CatalogError(503, COOLDOWN_MESSAGE);
+    checkCooldown();
     let token;
     try {
       token = await getToken(false);
@@ -137,7 +157,7 @@ async function spotifyGet(path, params) {
         headers: { Authorization: `Bearer ${token}` },
         validateStatus: () => true,
         timeout: REQUEST_TIMEOUT,
-      });
+      }, checkCooldown, recordCooldown);
     } catch (err) {
       if (err.status === 503) throw new CatalogError(503, COOLDOWN_MESSAGE);
       console.error('Erreur réseau Spotify:', err.response?.status || 502);
@@ -150,9 +170,6 @@ async function spotifyGet(path, params) {
       continue;
     }
     if (res.status === 429) {
-      const wait = Math.min(Math.max(Number(res.headers?.['retry-after']) || 5, 1), 60);
-      spotifyCooldownUntil = Date.now() + wait * 1000;
-      console.error('Spotify 429, cooldown', wait, 's');
       throw new CatalogError(503, COOLDOWN_MESSAGE, 429);
     }
     console.error(`Erreur Spotify ${path.split('/')[0]}:`, res.status);
@@ -259,10 +276,21 @@ async function searchArtists(q) {
   });
 }
 
-function fetchArtistRecent(artistId) {
+function fetchArtistRecent(artistId, allowStale) {
   const cached = caches.releases.get(artistId);
   if (cached) return Promise.resolve(cached);
-  return dedupe('releases', artistId, () => fetchArtistRecentUncached(artistId));
+  const stored = releaseCache('get', artistId);
+  if (stored && Date.now() - stored.fetched < TTL.releases) {
+    return Promise.resolve(stored.releases);
+  }
+  const refresh = () => dedupe('releases', artistId, () =>
+    scheduleRelease(() => fetchArtistRecentUncached(artistId)));
+  if (stored && allowStale) {
+    if (!inCooldown()) refresh().catch(() => {}); // Keep the last good snapshot.
+    return Promise.resolve(stored.releases);
+  }
+  checkCooldown();
+  return refresh();
 }
 
 async function fetchArtistRecentUncached(artistId) {
@@ -275,15 +303,19 @@ async function fetchArtistRecentUncached(artistId) {
     });
   } catch (err) {
     // Negative cache for non-existent artists only
-    if (err.upstreamStatus === 404 || err.upstreamStatus === 400) caches.releases.set(artistId, []);
+    if (err.upstreamStatus === 404 || err.upstreamStatus === 400) {
+      caches.releases.set(artistId, []);
+      releaseCache('remove', artistId);
+    }
     throw err;
   }
   const releases = (data.items || []).map((album) => toReleaseDTO(album, artistId));
   caches.releases.set(artistId, releases);
+  releaseCache('set', artistId, releases);
   return releases;
 }
 
-async function getRecentReleasesDetailed(artistIds) {
+async function getRecentReleasesDetailed(artistIds, { allowStale = false } = {}) {
   const ids = [...new Set(artistIds)];
   const cutoff = monthsAgo(3);
   let successes = 0;
@@ -291,7 +323,7 @@ async function getRecentReleasesDetailed(artistIds) {
   let cooldownFailures = 0;
   const lists = await mapPool(ids, CONCURRENCY, async (id) => {
     try {
-      const r = await fetchArtistRecent(id);
+      const r = await fetchArtistRecent(id, allowStale);
       successes++;
       return r;
     } catch (err) {
@@ -403,6 +435,7 @@ async function importPlaylistUncached(playlistId) {
 
 module.exports = {
   CatalogError,
+  retryAfterSeconds,
   ID_RE,
   isValidId,
   parsePlaylistId,

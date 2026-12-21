@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import PropTypes from "prop-types";
 
 const IntroVideo = ({ onFinish }) => {
   const [disparition, setDisparition] = useState(false);
@@ -48,6 +49,10 @@ const IntroVideo = ({ onFinish }) => {
       </button>
     </div>
   );
+};
+
+IntroVideo.propTypes = {
+  onFinish: PropTypes.func.isRequired,
 };
 
 export default IntroVideo;

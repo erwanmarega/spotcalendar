@@ -44,6 +44,3 @@ export const InlineError = ({ children }) => (
   <p role="status" style={{ color: INK_M, fontSize: 13, margin: 0, padding: "10px 14px", border: "1px dashed #2a2622", borderRadius: 12 }}>{children}</p>
 );
 InlineError.propTypes = { children: PropTypes.node };
-
-export const typeText = (type) =>
-  type === "album" ? "Album" : type === "single" ? "Single" : type === "compilation" ? "Compilation" : "EP";

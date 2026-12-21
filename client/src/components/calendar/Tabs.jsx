@@ -16,7 +16,7 @@ const ICONS = {
   artists: <Icon><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.5a3 3 0 0 1 0 6M18 14c1.8.7 3 2.5 3 5"/></Icon>,
 };
 
-export const TABS = [
+const TABS = [
   { id:"home",     label:"Pour toi",    icon:ICONS.home },
   { id:"calendar", label:"Calendrier",  icon:ICONS.calendar },
   { id:"discover", label:"Découvertes", icon:ICONS.discover },
