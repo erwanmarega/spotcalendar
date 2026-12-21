@@ -3,7 +3,10 @@ import { Cover } from "../calendar/primitives";
 import { getDaysLabel } from "../calendar/helpers";
 import { INK, INK_M, INK_S, PEACH } from "../calendar/theme";
 import SpotifyListenButton from "../SpotifyListenButton";
-import { SectionHeader, Skel, typeText } from "./shared";
+import { SectionHeader, Skel } from "./shared";
+
+const typeText = (type) =>
+  type === "album" ? "Album" : type === "single" ? "Single" : type === "compilation" ? "Compilation" : "EP";
 
 const mono = { fontSize: 10.5, fontWeight: 600, padding: "3px 8px", borderRadius: 999, whiteSpace: "nowrap" };
 

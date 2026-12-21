@@ -1,14 +1,13 @@
 import PropTypes from "prop-types";
+import { dayKey } from "../helpers";
 import { Cover } from "../primitives";
 import { INK, INK_M, INK_F, BG, SURF, SURF2, HAIR, PEACH } from "../theme";
 
 const WEEKDAYS_LONG = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."];
 const WEEKDAYS_SHORT = ["L", "M", "M", "J", "V", "S", "D"];
 
-export const dayKey = (d) => d.format("YYYY-MM-DD");
-
 // Monday-first list of days covering the month, padded to full weeks.
-export const buildMonthDays = (month) => {
+const buildMonthDays = (month) => {
   const first = month.startOf("month");
   const lead = (first.day() + 6) % 7;
   const total = Math.ceil((lead + month.daysInMonth()) / 7) * 7;

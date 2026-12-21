@@ -139,7 +139,10 @@ const publicRequest = async (path, options = {}) => {
   if (!response.ok) {
     let errorData = {};
     try { errorData = await response.json(); } catch { /* non-JSON body */ }
-    throw new Error(errorData?.error || `Erreur HTTP : ${response.status}`);
+    const error = new Error(errorData?.error || `Erreur HTTP : ${response.status}`);
+    error.status = response.status;
+    error.retryAfterSeconds = Number(errorData?.retryAfterSeconds || response.headers?.get?.("Retry-After")) || 0;
+    throw error;
   }
   return response.json();
 };
@@ -147,8 +150,9 @@ const publicRequest = async (path, options = {}) => {
 export const searchArtists = (q) =>
   publicRequest(`search?q=${encodeURIComponent(q)}`, { method: 'GET' });
 
-export const getPublicReleases = (artistIds) =>
+export const getPublicReleases = (artistIds, signal) =>
   publicRequest('releases', {
+    signal,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ artistIds }),

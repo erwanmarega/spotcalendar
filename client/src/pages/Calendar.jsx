@@ -60,7 +60,6 @@ const Calendar = () => {
   const [artistes, setArtistes] = useState([]);
   const [donneesGenres, setDonneesGenres] = useState({ labels:[], datasets:[] });
   const [chargement, setChargement] = useState(false);
-  const [msgErreur, setMsgErreur] = useState(null);
   const [artisteChoisi, setArtisteChoisi] = useState(null);
   const [toutesSorties, setToutesSorties] = useState([]);
   const [utilisateur, setUtilisateur] = useState(null);
@@ -87,7 +86,10 @@ const Calendar = () => {
   const isDemoRef = useRef(false);
   const isGuestRef = useRef(false);
   const guestDirtyRef = useRef(false);
-  const guestRequestRef = useRef(0);
+  const guestRequestRef = useRef(null);
+  const guestRetryAt = useRef(0);
+  const [guestProgress, setGuestProgress] = useState("");
+  const [guestWarning, setGuestWarning] = useState("");
   const demoImageMapRef = useRef({});
 
   const [aujourdHui] = useState(() => dayjs());
@@ -114,22 +116,21 @@ const Calendar = () => {
     return map;
   }, [sortiesGlobales, aujourdHui]);
 
-  const rafraichirToken = async () => {
+  const rafraichirToken = useCallback(async () => {
     await refreshToken();
     tokenExpiresAtRef.current = Date.now() + 3600 * 1000;
-  };
+  }, []);
 
-  const fetchAvecAuth = async (path, options = {}, retries = 1) => {
-    setChargement(true); setMsgErreur(null);
+  const fetchAvecAuth = useCallback(async function request(path, options = {}, retries = 1) {
+    setChargement(true);
     try {
       if (!tokenExpiresAtRef.current || Date.now() >= tokenExpiresAtRef.current) await rafraichirToken();
       return await fetchSpotifyData(path.replace(/^\/+|\/+$/g, ""), options);
     } catch (e) {
-      if (e.message.includes("429") && retries > 0) { await new Promise(r => setTimeout(r, 2000)); return fetchAvecAuth(path, options, retries-1); }
-      setMsgErreur(e.message.includes("404") ? "Ressource non trouvée." : e.message.includes("429") ? "Trop de requêtes. Réessaie." : e.message || "Erreur.");
+      if (e.message.includes("429") && retries > 0) { await new Promise(r => setTimeout(r, 2000)); return request(path, options, retries-1); }
       return null;
     } finally { setChargement(false); }
-  };
+  }, [rafraichirToken]);
 
   const recupererArtistes = useCallback(async () => {
     const data = await fetchAvecAuth("me/following?type=artist&limit=50");
@@ -138,7 +139,7 @@ const Calendar = () => {
       return data.artists.items;
     }
     return [];
-  }, []);
+  }, [fetchAvecAuth]);
 
   const recupererToutesSortiesGlobales = useCallback(async (artistesList) => {
     if (!artistesList?.length) return;
@@ -178,7 +179,7 @@ const Calendar = () => {
     }
     if (!artisteData.length) return;
     setDonneesGenres(buildGenreChart(artisteData));
-  }, []);
+  }, [fetchAvecAuth]);
 
   const recupererPlaylistEnBoucle = useCallback(async () => {
     let playlists = [], url = "me/playlists?limit=50";
@@ -202,27 +203,78 @@ const Calendar = () => {
     }
     if (!artisteData.length) return;
     setDonneesGenres(buildGenreChart(artisteData));
-  }, [recupererChansonsRecentes]);
+  }, [fetchAvecAuth, recupererChansonsRecentes]);
 
   const recupererSortiesGuest = useCallback(async (list) => {
-    const reqId = ++guestRequestRef.current;
-    if (!list.length) { setSortiesGlobales([]); setChargementCalendrier(false); return; }
-    setChargementCalendrier(true);
+    guestRequestRef.current?.abort();
+    const controller = new AbortController();
+    guestRequestRef.current = controller;
+    const current = () => !controller.signal.aborted;
+    setGuestWarning("");
+    setGuestProgress("");
+    setSortiesGlobales([]);
+    setChargementCalendrier(Boolean(list.length));
+    const releases = [];
+    let failed = 0;
+    let retried = false;
+    let offset = 0;
     try {
-      const data = await getPublicReleases(list.map(a => a.id));
-      if (reqId !== guestRequestRef.current) return;
-      setSortiesGlobales((data.releases || []).map(r => ({
-        albumId: r.albumId, date: dayjs(r.date), titre: r.titre, artiste: r.artiste,
-        type: r.type, groupe: r.groupe,
-        lienSpotify: safeSpotifyUrl(r.lienSpotify), image: r.image || iconeProfil,
-      })));
-    } catch (e) {
-      if (reqId === guestRequestRef.current) {
-        setMsgErreur(e.message || "Erreur.");
-        toast.error(e.message || "Impossible de charger tes sorties.", { position:"bottom-right", theme:"dark" });
+      while (offset < list.length && current()) {
+        // Keep the first render small and limit 200 artists to five batches.
+        const ids = list.slice(offset, offset + (offset ? 50 : 2)).map(a => a.id);
+        while (guestRetryAt.current > Date.now()) {
+          const wait = guestRetryAt.current - Date.now();
+          setGuestProgress("Spotify est sollicité. Reprise automatique en attente…");
+          await new Promise(resolve => {
+            const timer = setTimeout(resolve, Math.min(wait, 2147483647));
+            controller.signal.addEventListener("abort", () => {
+              clearTimeout(timer);
+              resolve();
+            }, { once:true });
+          });
+          if (!current()) return;
+        }
+        setGuestProgress(`Chargement des sorties… ${offset}/${list.length} artistes`);
+        let data;
+        try {
+          data = await getPublicReleases(ids, controller.signal);
+        } catch (error) {
+          if (!current()) return;
+          if (error.retryAfterSeconds > 0 || error.status === 503) {
+            guestRetryAt.current = Date.now() + (error.retryAfterSeconds || 2) * 1000;
+            if (error.status === 503 && !retried) {
+              retried = true;
+              continue;
+            }
+          }
+          throw error;
+        }
+        if (!current()) return;
+        const batch = (data.releases || []).map(r => ({
+          albumId: r.albumId, date: dayjs(r.date), titre: r.titre, artiste: r.artiste,
+          type: r.type, groupe: r.groupe,
+          lienSpotify: safeSpotifyUrl(r.lienSpotify), image: r.image || iconeProfil,
+        }));
+        setSortiesGlobales([...releases, ...batch].sort((a,b) => b.date - a.date));
+        if (data.retryAfterSeconds > 0) {
+          guestRetryAt.current = Date.now() + data.retryAfterSeconds * 1000;
+          if (data.failed && !retried) {
+            retried = true;
+            continue;
+          }
+        }
+        releases.push(...batch);
+        failed += data.failed || 0;
+        offset += ids.length;
       }
+      if (failed) setGuestWarning("Calendrier incomplet. Certaines sorties sont indisponibles.");
+    } catch (error) {
+      if (current()) setGuestWarning(`Calendrier incomplet. ${error.message || "Impossible de charger tes sorties."}`);
     } finally {
-      if (reqId === guestRequestRef.current) setChargementCalendrier(false);
+      if (current()) {
+        setChargementCalendrier(false);
+        setGuestProgress("");
+      }
     }
   }, []);
 
@@ -244,7 +296,6 @@ const Calendar = () => {
         cacheAlbumsRef.current[idArtiste] = fmt;
         setToutesSorties(fmt);
       } catch (e) {
-        setMsgErreur(e.message || "Aucune donnée disponible.");
         toast.error(e.message || "Discographie indisponible.", { position:"bottom-right", theme:"dark" });
       }
       return;
@@ -253,7 +304,7 @@ const Calendar = () => {
     let all = [], url = `artists/${idArtiste}/albums?include_groups=album,single,compilation,appears_on&limit=50&market=FR`;
     while (url) {
       const data = await fetchAvecAuth(url);
-      if (!data) { setMsgErreur("Aucune donnée disponible."); return; }
+      if (!data) return;
       all = [...all, ...data.items];
       if (data.items.at(-1) && dayjs(data.items.at(-1).release_date).isBefore(cutoff)) break;
       url = data.next ? data.next.replace("https://api.spotify.com/v1","") : null;
@@ -261,15 +312,17 @@ const Calendar = () => {
     const fmt = all.map(item => ({ date:dayjs(item.release_date), titre:item.name, type:item.album_type, groupe:item.album_group, lienSpotify:safeSpotifyUrl(item.external_urls?.spotify), image:item.images[0]?.url||iconeProfil }));
     cacheAlbumsRef.current[idArtiste] = fmt;
     setToutesSorties(fmt);
-  }, []);
+  }, [fetchAvecAuth]);
 
   useEffect(() => {
+    let cancelled = false;
     const init = async () => {
       try {
         const tokens = await checkTokens();
         if (!tokens?.access_token_exists) throw new Error("not authenticated");
         if (tokens?.expires_at) tokenExpiresAtRef.current = parseInt(tokens.expires_at);
       } catch {
+        if (cancelled) return;
         if (isGuestMode()) {
           const list = loadGuestArtists();
           isGuestRef.current = true; setIsGuest(true);
@@ -321,7 +374,8 @@ const Calendar = () => {
       if (artistesList?.length) await recupererToutesSortiesGlobales(artistesList);
     };
     init();
-  }, [navigate, recupererArtistes, recupererPlaylistEnBoucle, recupererToutesSortiesGlobales, recupererSortiesGuest]);
+    return () => { cancelled = true; guestRequestRef.current?.abort(); };
+  }, [navigate, rafraichirToken, recupererArtistes, recupererPlaylistEnBoucle, recupererToutesSortiesGlobales, recupererSortiesGuest]);
 
   const handleGuestChange = (list) => {
     saveGuestArtists(list);
@@ -352,7 +406,7 @@ const Calendar = () => {
   const deconnexion = useCallback(() => {
     if (isGuestRef.current) { exitGuestMode(); navigate("/", { replace:true }); return; }
     toast.info("Déconnexion en cours... 👋", { position:"bottom-right", autoClose:2000, theme:"dark" });
-    setTimeout(async () => { try { await logout(); } catch {} finally { navigate("/", {replace:true,state:{fromLogout:true}}); } }, 2000);
+    setTimeout(async () => { try { await logout(); } catch { /* Redirect even if the session has expired. */ } finally { navigate("/", {replace:true,state:{fromLogout:true}}); } }, 2000);
   }, [navigate]);
 
   const handleSpotifyLinkClick = useCallback((titre) => {
@@ -435,6 +489,18 @@ const Calendar = () => {
         )}
 
         <div className={isMobile ? "px-4 pt-5 pb-6" : "px-10 pt-9 pb-10"} style={{ flex:1, width:"100%", maxWidth:1200, margin:"0 auto" }}>
+
+          {isGuest && (guestProgress || guestWarning) && (
+            <div role="status" style={{ color:INK_S, fontSize:14, marginBottom:16 }}>
+              {guestProgress || guestWarning}
+              {guestWarning && (
+                <button type="button" onClick={() => recupererSortiesGuest(artistes)}
+                  style={{ marginLeft:10, color:ACCENT, textDecoration:"underline", cursor:"pointer" }}>
+                  Réessayer
+                </button>
+              )}
+            </div>
+          )}
 
           {ongletActif === "home" && (
             <HomeTab

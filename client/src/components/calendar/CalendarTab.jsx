@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import DayPanel, { CAL_STYLES } from "./DayPanel";
-import MonthGrid, { GridSkeleton, dayKey } from "./views/MonthGrid";
+import { dayKey } from "./helpers";
+import MonthGrid, { GridSkeleton } from "./views/MonthGrid";
 import ListView from "./views/ListView";
 import { BG, SURF2, HAIR, INK, INK_S, INK_M, PEACH } from "./theme";
 
