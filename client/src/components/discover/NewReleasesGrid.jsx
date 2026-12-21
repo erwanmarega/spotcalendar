@@ -16,7 +16,7 @@ const Card = ({ r, today, onListen }) => (
         <span style={{ display: "inline-block", marginTop: 4, fontSize: 10, fontWeight: 600, color: ACCENT, background: "rgba(244,237,224,.15)", border: "1px solid rgba(244,237,224,.28)", padding: "1px 7px", borderRadius: 999 }}>Suivi · Top</span>
       )}
     </div>
-    <span style={{ alignSelf: "flex-start", fontFamily: '"JetBrains Mono",monospace', fontSize: 10.5, color: INK_M, background: "#26221d", border: "1px solid #2a2622", padding: "3px 8px", borderRadius: 999, whiteSpace: "nowrap" }}>
+    <span style={{ alignSelf: "flex-start", fontSize: 10.5, color: INK_M, background: "#26221d", border: "1px solid #2a2622", padding: "3px 8px", borderRadius: 999, whiteSpace: "nowrap" }}>
       {getDaysLabel(r.parsed, today)}
     </span>
     <img src="/brand/spotify-icon-white.svg" width={21} height={20} alt="" aria-hidden="true" style={{ display: "block", flexShrink: 0, alignSelf: "flex-start" }} />

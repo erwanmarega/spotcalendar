@@ -21,10 +21,6 @@
   --spotify-green: #1ed760;
   --spotify-green-d: #1bc455;
 
-  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
-  --font-serif: "Fraunces", Georgia, serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
-
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --radius-xl: 28px;
   --radius-lg: 20px;
@@ -36,7 +32,6 @@
 
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
 }
@@ -60,16 +55,14 @@
   padding-right: var(--gutter);
 }
 
-/* Italic serif accent, used for one or two words per heading. */
+/* Italic accent, used for one or two words per heading. */
 .sc-serif {
-  font-family: var(--font-serif);
   font-style: italic;
   font-weight: 400;
   letter-spacing: -0.01em;
 }
 
 .sc-eyebrow {
-  font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -150,5 +143,19 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .sc-landing {
+    --header-h: 60px;
+  }
+  .sc-landing button,
+  .sc-landing footer a {
+    min-height: 44px;
+  }
+  .sc-landing footer a {
+    display: inline-flex;
+    align-items: center;
   }
 }

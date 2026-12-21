@@ -7,7 +7,7 @@ import { SPOTIFY_GREEN } from "./calendar/theme";
  */
 const SpotifyListenButton = ({ href, title, label = "Écouter sur Spotify", compact = false, onClick, className = "", style }) => (
   <a
-    className={`spotify-listen ${className}`.trim()}
+    className={`spotify-listen max-md:min-h-[44px] max-md:min-w-[44px] ${className}`.trim()}
     href={href}
     target="_blank"
     rel="noopener noreferrer"

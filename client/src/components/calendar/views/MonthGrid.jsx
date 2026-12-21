@@ -102,7 +102,7 @@ const MonthGrid = ({ month, today, selectedDay, byDay, isMobile, onSelect }) => 
               <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4, minHeight: 20 }}>
                 <span style={{ fontSize: 14, fontWeight: n ? 600 : 400 }}>{d.date()}</span>
                 {n > 1 && (
-                  <span className="cal-chip" style={{ background: SURF, color: INK, fontFamily: '"JetBrains Mono",monospace', fontSize: 11, padding: "2px 7px", borderRadius: 999 }}>+{n - 1}</span>
+                  <span className="cal-chip" style={{ background: SURF, color: INK, fontSize: 11, padding: "2px 7px", borderRadius: 999 }}>+{n - 1}</span>
                 )}
               </span>
               {n > 0 && <Cover name={items[0].artiste} image={items[0].image} size={48} radius={4} />}

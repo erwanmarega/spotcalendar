@@ -21,7 +21,7 @@ import {
   deleteGuestSubscription,
 } from "../api";
 import DiscoverTab from "../components/discover/DiscoverTab";
-import { BG, SURF, HAIR, HAIR2, INK, INK_S, ACCENT } from "../components/calendar/theme";
+import { BG, SURF, SURF2, HAIR, HAIR2, INK, INK_S, ACCENT } from "../components/calendar/theme";
 import { DEMO_ARTISTES, DEMO_SORTIES_GLOBALES, DEMO_GENRES, getDemoDiscography } from "../components/calendar/demoData";
 import Sidebar from "../components/calendar/Sidebar";
 import CalendarTab from "../components/calendar/CalendarTab";
@@ -77,6 +77,11 @@ const Calendar = () => {
   const [topArtistes, setTopArtistes] = useState([]);
   const [lastVisit] = useState(readLastVisit);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  const mainRef = useRef(null);
+  useEffect(() => {
+    if (isMobile && mainRef.current) mainRef.current.scrollTop = 0;
+  }, [ongletActif, isMobile]);
+
   const tokenExpiresAtRef = useRef(null);
   const cacheAlbumsRef = useRef({});
   const isDemoRef = useRef(false);
@@ -354,10 +359,11 @@ const Calendar = () => {
     toast.success(`Redirection vers Spotify 🎧 : ${titre}`, { position:"bottom-right", autoClose:3000, theme:"dark" });
   }, []);
 
-  const artistesFiltres = useMemo(() =>
-    artistes.filter(a =>
-      a.name.toLowerCase().includes(rechercheArtiste.toLowerCase())),
-    [artistes, rechercheArtiste]);
+  const artistesFiltres = useMemo(() => {
+    const normalize = value => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase();
+    const query = normalize(rechercheArtiste);
+    return query ? artistes.filter(a => normalize(a.name).includes(query)) : artistes;
+  }, [artistes, rechercheArtiste]);
 
   const deselectionnerArtiste = () => { setArtisteChoisi(null); setToutesSorties([]); };
 
@@ -391,8 +397,8 @@ const Calendar = () => {
 
   return (
     <div
-      style={{ fontFamily:'"DM Sans", system-ui, sans-serif', background:BG, color:INK, WebkitFontSmoothing:"antialiased" }}
-      className="flex h-screen overflow-hidden p-2 gap-2"
+      style={{ height:isMobile ? "100dvh" : undefined, background:BG, color:INK, WebkitFontSmoothing:"antialiased" }}
+      className="flex h-screen overflow-hidden flex-col md:flex-row md:p-2 md:gap-2"
     >
       <Sidebar
         sidebarOuverte={sidebarOuverte} setSidebarOuverte={setSidebarOuverte}
@@ -405,31 +411,30 @@ const Calendar = () => {
       />
 
       <main
-        style={{ flex:1, background:SURF, borderRadius:16, border:`1px solid ${HAIR2}`, overflowY:"auto", overflowX:"hidden", scrollbarWidth:"thin", scrollbarColor:`${HAIR} transparent`, display:"flex", flexDirection:"column" }}
+        ref={mainRef}
+        style={{ flex:1, minHeight:0, background:SURF, borderRadius:isMobile ? 0 : 16, border:isMobile ? "none" :`1px solid ${HAIR2}`, overflowY:"auto", overflowX:"hidden", scrollbarWidth:"thin", scrollbarColor:`${HAIR} transparent`, display:"flex", flexDirection:"column" }}
       >
-        {isDemo && (
-          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding: isMobile ? "10px 16px 10px 60px" : "10px 24px", background:"rgba(244,237,224,.08)", borderBottom:`1px solid rgba(244,237,224,.18)` }}>
-            <p style={{ fontSize:13, color:INK_S, margin:0 }}>
-              <span style={{ color:ACCENT, fontWeight:600 }}>Mode démo</span> — Connecte-toi pour voir tes vraies données Spotify
+        {(isMobile || isDemo || isGuest) && (
+          <div style={{
+            display:"flex", alignItems:"center", justifyContent:"space-between", gap:8, flexShrink:0,
+            ...(isMobile ? { position:"sticky", top:0, zIndex:20, minHeight:60, padding:"calc(8px + env(safe-area-inset-top)) 12px 8px 64px", background:SURF2 }
+              : { padding:"10px 24px", background:"rgba(244,237,224,.08)" }),
+            borderBottom:`1px solid rgba(244,237,224,.18)`,
+          }}>
+            <p style={{ fontSize:isMobile ? 14 : 13, color:INK_S, margin:0 }}>
+              <span style={{ color:ACCENT, fontWeight:600 }}>{isDemo ? "Mode démo" : isGuest ? "Mode sans compte" : "Sillon"}</span>
+              {!isMobile && (isDemo ? " — Connecte-toi pour voir tes vraies données Spotify" : " — tes artistes sont enregistrés sur cet appareil")}
             </p>
-            <button onClick={() => navigate("/login")} style={{ background:ACCENT, color:"#000", fontWeight:700, fontSize:12, padding:"6px 16px", borderRadius:999, border:"none", cursor:"pointer", flexShrink:0, marginLeft:16 }}>
-              Se connecter
-            </button>
+            {(isDemo || isGuest) && (
+              <button onClick={() => isDemo ? navigate("/login") : setPanelOpen(true)}
+                style={{ background:ACCENT, color:"#000", fontWeight:700, fontSize:isMobile ? 13 : 12, padding:isMobile ? "8px 12px" : "6px 16px", minHeight:isMobile ? 44 : undefined, borderRadius:999, border:"none", cursor:"pointer", flexShrink:0 }}>
+                {isDemo ? "Se connecter" : "Gérer mes artistes"}
+              </button>
+            )}
           </div>
         )}
 
-        {isGuest && (
-          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding: isMobile ? "10px 16px 10px 60px" : "10px 24px", background:"rgba(244,237,224,.08)", borderBottom:`1px solid rgba(244,237,224,.18)` }}>
-            <p style={{ fontSize:13, color:INK_S, margin:0 }}>
-              <span style={{ color:ACCENT, fontWeight:600 }}>Mode sans compte</span> — tes artistes sont enregistrés sur cet appareil
-            </p>
-            <button onClick={() => setPanelOpen(true)} style={{ background:ACCENT, color:"#000", fontWeight:700, fontSize:12, padding:"6px 16px", borderRadius:999, border:"none", cursor:"pointer", flexShrink:0, marginLeft:16 }}>
-              Gérer mes artistes
-            </button>
-          </div>
-        )}
-
-        <div className={isMobile ? `px-4 ${isDemo || isGuest ? "pt-6" : "pt-16"} pb-28` : "px-10 pt-9 pb-10"} style={{ flex:1, width:"100%", maxWidth:1200, margin:"0 auto" }}>
+        <div className={isMobile ? "px-4 pt-5 pb-6" : "px-10 pt-9 pb-10"} style={{ flex:1, width:"100%", maxWidth:1200, margin:"0 auto" }}>
 
           {ongletActif === "home" && (
             <HomeTab
@@ -473,8 +478,8 @@ const Calendar = () => {
 
         </div>
 
-        {isMobile && <BottomNav ongletActif={ongletActif} setOngletActif={setOngletActif} />}
       </main>
+      {isMobile && <BottomNav ongletActif={ongletActif} setOngletActif={setOngletActif} />}
 
       <ManageArtistsPanel open={panelOpen} onClose={closePanel} artists={artistes} onChange={handleGuestChange} isMobile={isMobile} />
 
@@ -486,7 +491,7 @@ const Calendar = () => {
         />
       )}
 
-      <ToastContainer position="bottom-right" autoClose={3000} theme="dark"
+      <ToastContainer style={isMobile ? { bottom:"calc(64px + env(safe-area-inset-bottom))" } : undefined} position="bottom-right" autoClose={3000} theme="dark"
         toastClassName="!bg-[#1d1a17] !text-[#f4ede0] !border !border-[#2a2622] !rounded-xl !shadow-xl"
         progressClassName="!bg-[#f4ede0]"
       />

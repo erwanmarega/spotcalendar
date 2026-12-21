@@ -2,10 +2,35 @@
 @import 'tailwindcss/components';
 @import 'tailwindcss/utilities';
 
-html, 
+html {
+    font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+}
+
+html,
 body, 
 #root {
     max-width: 100%;
     /* clip (not hidden) so position: sticky keeps working for scroll-driven sections */
     overflow-x: clip;
+}
+
+body {
+    --toastify-font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+}
+
+code {
+    font-family: inherit;
+}
+
+@media (max-width: 767px) {
+    /* Keep fields readable without triggering automatic zoom on iOS. */
+    input, textarea, select {
+        font-size: 16px !important;
+        min-height: 44px;
+    }
+
+    input:focus-visible, textarea:focus-visible, select:focus-visible {
+        outline: 2px solid #f4ede0 !important;
+        outline-offset: 2px;
+    }
 }

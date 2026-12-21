@@ -105,7 +105,6 @@
   text-align: left;
 }
 .hero__mono {
-  font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -138,7 +137,6 @@
   object-fit: cover;
 }
 .hero__feat-title {
-  font-family: var(--font-serif);
   font-size: 34px;
   line-height: 1.1;
   color: var(--ink);
@@ -241,13 +239,28 @@
   .hero__img {
     object-position: 42% center;
   }
+  .hero__copy {
+    padding-top: calc(var(--header-h) + 20px);
+  }
+  .hero__title {
+    font-size: clamp(29px, 8.6vw, 36px);
+    text-wrap: balance;
+  }
   .hero__sub {
+    margin: 16px 0 20px;
     font-size: 16px;
   }
 }
 
 /* Static layout: copy, then image card, mockup overlapping its lower part. */
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce), (max-width: 760px) {
+  .hero__runway {
+    height: auto;
+  }
+  .hero__stage {
+    position: relative;
+    height: auto;
+  }
   .hero__stage {
     display: flex;
     flex-direction: column;

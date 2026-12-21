@@ -120,13 +120,32 @@ describe('Calendar page (guest mode)', () => {
     expect(api.fetchSpotifyData).not.toHaveBeenCalled();
   });
 
+  it('filters only followed artists, ignoring accents, case and surrounding spaces', async () => {
+    seedGuest([stored(1, 'Népal'), stored(2, 'Alpha Wann')]);
+    renderCalendar();
+    const sidebar = within(screen.getByRole('complementary'));
+    await sidebar.findByText('Alpha Wann');
+    const filter = sidebar.getByLabelText('Filtrer mes artistes');
+    await userEvent.type(filter, ' nepal ');
+    expect(sidebar.getByText('Népal')).toBeVisible();
+    expect(sidebar.queryByText('Alpha Wann')).not.toBeInTheDocument();
+    expect(sidebar.getByText('1 / 2')).toBeVisible();
+    await userEvent.type(filter, 'xyz');
+    expect(sidebar.getByText(/Aucun résultat/)).toBeVisible();
+    await userEvent.click(sidebar.getByRole('button', { name: 'Effacer la recherche' }));
+    expect(filter).toHaveValue('');
+    expect(sidebar.getByText('Alpha Wann')).toBeVisible();
+    expect(sidebar.getByText('Népal')).toBeVisible();
+    expect(api.searchArtists).not.toHaveBeenCalled();
+  });
+
   it('shows the banner and "Gérer mes artistes" reopens the panel', async () => {
     seedGuest([stored(1, 'Zed Alpha')]);
     renderCalendar();
     await screen.findByText(/tes artistes sont enregistrés sur cet appareil/);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    const buttons = screen.getAllByRole('button', { name: 'Gérer mes artistes' });
-    await userEvent.click(buttons[0]);
+    const sidebar = within(screen.getByRole('complementary'));
+    await userEvent.click(sidebar.getByRole('button', { name: 'Gérer mes artistes' }));
     expect(await screen.findByRole('dialog', { name: 'Mes artistes' })).toBeInTheDocument();
   });
 
@@ -168,6 +187,7 @@ describe('Calendar page (guest mode)', () => {
     seedGuest([stored(1, 'Zed Alpha')]);
     renderCalendar();
     await waitFor(() => expect(api.getPublicReleases).toHaveBeenCalled());
+    await userEvent.click(within(screen.getByRole('complementary')).getByText('Mode sans compte'));
     await userEvent.click(screen.getByRole('button', { name: 'Quitter le mode sans compte' }));
     expect(await screen.findByText('Page Accueil')).toBeInTheDocument();
     expect(store['spotcal:guestMode']).toBeUndefined();
@@ -179,6 +199,7 @@ describe('Calendar page (guest mode)', () => {
     seedGuest([stored(1, 'Zed Alpha')]);
     renderCalendar();
     await waitFor(() => expect(api.getPublicReleases).toHaveBeenCalled());
+    await userEvent.click(within(screen.getByRole('complementary')).getByText('Mode sans compte'));
     await userEvent.click(screen.getByRole('button', { name: /Se connecter avec Spotify/ }));
     expect(await screen.findByText('Page Login')).toBeInTheDocument();
   });

@@ -85,15 +85,20 @@ const Login = () => {
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap');
         *{box-sizing:border-box;margin:0;padding:0}
-        body{background:${BG};font-family:'DM Sans',sans-serif;color:${INK}}
+        body{background:${BG};color:${INK}}
         @keyframes float-card{0%,100%{transform:rotate(4deg) translateY(0)}50%{transform:rotate(4deg) translateY(-7px)}}
         @keyframes pulse-dot{0%,100%{box-shadow:0 0 0 0 rgba(244,237,224,.5)}60%{box-shadow:0 0 0 5px rgba(244,237,224,0)}}
         .login-btn-spotify:hover{background:#1bc455!important;transform:translateY(-1px)!important;box-shadow:0 22px 40px -16px rgba(30,215,96,.6)!important}
         .scene-stat:not(:last-child){border-right:1px solid ${HAIR};padding-right:20px;margin-right:0}
         @media(max-width:860px){.login-shell{grid-template-columns:1fr!important}.login-scene{display:none!important}}
-        @media(max-width:560px){.login-shell{padding:0!important;gap:0!important}.login-form-side{min-height:100vh;padding:48px 24px 32px!important;align-items:flex-start!important}}
+        @media(max-width:560px){
+          .login-shell{padding:0!important;gap:0!important;min-height:100svh!important}
+          .login-form-side{min-width:0;padding:28px 16px calc(16px + env(safe-area-inset-bottom))!important;align-items:flex-start!important}
+          .login-form-side button{min-height:48px;padding-inline:12px!important}
+          .login-form-side button + p{font-size:14px!important}
+          .login-form-side a{display:inline-flex;align-items:center;min-height:44px;font-size:14px!important;color:${INK_S}!important}
+        }
       `}</style>
 
       <div className="login-shell" style={{
@@ -115,9 +120,9 @@ const Login = () => {
 
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", position:"relative", zIndex:2 }}>
             <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-              <span style={{ fontFamily:"'Fraunces',serif", fontWeight:500, fontSize:18, color:INK, letterSpacing:"-0.01em" }}>Sillon</span>
+              <span style={{ fontWeight:500, fontSize:18, color:INK, letterSpacing:"-0.01em" }}>Sillon</span>
             </div>
-            <span style={{ fontFamily:"'JetBrains Mono',monospace", fontSize:12, color:INK_M, letterSpacing:"0.06em" }}>{heure}</span>
+            <span style={{ fontSize:12, color:INK_M, letterSpacing:"0.06em" }}>{heure}</span>
           </div>
 
           <div style={{ position:"relative", flex:1, display:"flex", alignItems:"center", justifyContent:"center", margin:"28px 0 20px" }}>
@@ -133,7 +138,7 @@ const Login = () => {
               {[PEACH, ROSE, LAVENDER].map((c,i) => (
                 <div key={i} style={{ width:26, height:26, borderRadius:"50%", background:`linear-gradient(135deg,${c},${c}99)`, border:`2px solid ${SURF}`, marginLeft: i===0?0:-8, flexShrink:0 }}/>
               ))}
-              <span style={{ fontFamily:"'DM Sans',sans-serif", fontSize:11.5, fontWeight:500, color:INK_S, marginLeft:8, whiteSpace:"nowrap" }}>3 sorties en cours</span>
+              <span style={{ fontSize:11.5, fontWeight:500, color:INK_S, marginLeft:8, whiteSpace:"nowrap" }}>3 sorties en cours</span>
             </div>
 
             <div style={{
@@ -143,7 +148,7 @@ const Login = () => {
               boxShadow:"0 16px 48px rgba(0,0,0,.55)",
             }}>
               <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:10 }}>
-                <span style={{ fontFamily:"'Fraunces',serif", fontSize:13, fontWeight:400, color:INK, textTransform:"capitalize", letterSpacing:"-0.01em" }}>
+                <span style={{ fontSize:13, fontWeight:400, color:INK, textTransform:"capitalize", letterSpacing:"-0.01em" }}>
                   {dayjs().format("MMMM YYYY")}
                 </span>
                 <div style={{ display:"flex", gap:4 }}>
@@ -193,7 +198,7 @@ const Login = () => {
               </div>
               <div style={{ marginTop:10, display:"flex", alignItems:"center", justifyContent:"space-between" }}>
                 <div>
-                  <span style={{ fontFamily:"'Fraunces',serif", fontSize:24, fontWeight:400, color:INK, lineHeight:1 }}>3</span>
+                  <span style={{ fontSize:24, fontWeight:400, color:INK, lineHeight:1 }}>3</span>
                   <div style={{ fontSize:9, color:INK_M, marginTop:1 }}>jours</div>
                 </div>
                 <span style={{ display:"inline-flex", alignItems:"center", gap:5, fontSize:9.5, fontWeight:700, color:PEACH, background:"rgba(244,237,224,.14)", border:"1px solid rgba(244,237,224,.28)", borderRadius:999, padding:"3px 9px" }}>
@@ -207,7 +212,7 @@ const Login = () => {
           <div style={{ display:"flex", gap:20, paddingTop:16, borderTop:`1px solid ${HAIR}`, position:"relative", zIndex:2 }}>
             {[{val:"1 200",label:"mélomanes"},{val:"87k",label:"sorties"},{val:"0 €",label:"en bêta"}].map(({val,label},i,arr) => (
               <div key={i} style={{ paddingRight: i<arr.length-1?20:0, borderRight: i<arr.length-1?`1px solid ${HAIR}`:"none" }}>
-                <div style={{ fontFamily:"'Fraunces',serif", fontSize:20, fontWeight:400, color:INK, lineHeight:1, letterSpacing:"-0.01em" }}>{val}</div>
+                <div style={{ fontSize:20, fontWeight:400, color:INK, lineHeight:1, letterSpacing:"-0.01em" }}>{val}</div>
                 <div style={{ fontSize:11, color:INK_M, marginTop:3 }}>{label}</div>
               </div>
             ))}
@@ -224,7 +229,7 @@ const Login = () => {
 
             <h1 style={{ fontSize:"clamp(28px,3.5vw,42px)", fontWeight:600, letterSpacing:"-0.025em", lineHeight:1.1, marginBottom:14, color:INK }}>
               Tes sorties,{" "}
-              <em style={{ fontFamily:"'Fraunces',serif", fontStyle:"italic", fontWeight:400, color:PEACH }}>au bon moment.</em>
+              <em style={{ fontStyle:"italic", fontWeight:400, color:PEACH }}>au bon moment.</em>
             </h1>
 
             <p style={{ fontSize:15, color:INK_M, lineHeight:1.65, marginBottom:32 }}>

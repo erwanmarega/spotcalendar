@@ -59,10 +59,18 @@ const FinalCta = ({ isLoggedIn, onGuest, onSpotify, onDemo, onPrivacy }) => {
 
         <div ref={revealRef} className="fc__copy sc-reveal">
           <h2 id="final-title" className="fc__title">
-            Ne rate plus <span className="sc-serif">aucune sortie.</span>
+            Ne rate plus <span className="sc-serif">aucune sortie</span>
           </h2>
-          <p className="fc__sub">Gratuit pendant la beta · Aucune carte requise</p>
-          <AuthCtas align="center" isLoggedIn={isLoggedIn} onGuest={onGuest} onSpotify={onSpotify} onDemo={onDemo} />
+          <p className="fc__sub">
+            Gratuit pendant la beta · Aucune carte requise
+          </p>
+          <AuthCtas
+            align="center"
+            isLoggedIn={isLoggedIn}
+            onGuest={onGuest}
+            onSpotify={onSpotify}
+            onDemo={onDemo}
+          />
         </div>
       </div>
 

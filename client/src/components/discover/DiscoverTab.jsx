@@ -81,18 +81,18 @@ const DiscoverTab = ({ isDemo = false, isGuest = false, onConnectSpotify, today,
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? 28 : 36 }}>
         <header>
-          <h1 style={{ fontFamily: '"Fraunces",serif', fontWeight: 400, fontSize: isMobile ? 30 : 40, margin: "0 0 6px", letterSpacing: "-0.02em", color: INK }}>
+          <h1 style={{ fontWeight: 400, fontSize: isMobile ? 30 : 40, margin: "0 0 6px", letterSpacing: "-0.02em", color: INK }}>
             Découvertes <em style={{ color: PEACH }}>pour toi</em>
           </h1>
         </header>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "70px 0", gap: 14, textAlign: "center" }}>
-          <p style={{ fontFamily: '"Fraunces",serif', fontSize: 22, color: INK_S, fontStyle: "italic", margin: 0 }}>Les découvertes ont besoin de tes écoutes</p>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: isMobile ? "24px 0" : "70px 0", gap: 14, textAlign: "center" }}>
+          <p style={{ fontSize: 22, color: INK_S, fontStyle: "italic", margin: 0 }}>Les découvertes ont besoin de tes écoutes</p>
           <p style={{ color: INK_M, fontSize: 13, margin: 0, maxWidth: 400 }}>
             Ces recommandations s&apos;appuient sur ton historique d&apos;écoute Spotify. Connecte ton compte pour les débloquer.
           </p>
           <button
             onClick={onConnectSpotify}
-            style={{ display: "inline-flex", alignItems: "center", gap: 8, background: SPOTIFY_GREEN, color: "#000", fontWeight: 700, fontSize: 13.5, padding: "10px 22px", borderRadius: 999, border: "none", cursor: "pointer" }}
+            style={{ display: "inline-flex", alignItems: "center", gap: 8, background: SPOTIFY_GREEN, color: "#000", fontWeight: 700, fontSize: 13.5, minHeight: isMobile ? 46 : undefined, padding: "10px 22px", borderRadius: 999, border: "none", cursor: "pointer" }}
           >
             <img src="/brand/spotify-icon-black.svg" width={21} height={20} alt="" style={{ display: "block" }} />
             Se connecter avec Spotify
@@ -106,15 +106,15 @@ const DiscoverTab = ({ isDemo = false, isGuest = false, onConnectSpotify, today,
     <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? 28 : 36 }}>
       <DiscoverStyles />
       <header>
-        <h1 style={{ fontFamily: '"Fraunces",serif', fontWeight: 400, fontSize: isMobile ? 30 : 40, margin: "0 0 6px", letterSpacing: "-0.02em", color: INK }}>
+        <h1 style={{ fontWeight: 400, fontSize: isMobile ? 30 : 40, margin: "0 0 6px", letterSpacing: "-0.02em", color: INK }}>
           Découvertes <em style={{ color: PEACH }}>pour toi</em>
         </h1>
         <p style={{ color: INK_M, fontSize: 14, margin: 0 }}>Ce que tu risques de manquer, et ce que tes écoutes te recommandent.</p>
       </header>
 
       {allEmpty ? (
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "70px 0", gap: 10, textAlign: "center" }}>
-          <p style={{ fontFamily: '"Fraunces",serif', fontSize: 22, color: INK_S, fontStyle: "italic", margin: 0 }}>Rien à découvrir pour le moment…</p>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: isMobile ? "24px 0" : "70px 0", gap: 10, textAlign: "center" }}>
+          <p style={{ fontSize: 22, color: INK_S, fontStyle: "italic", margin: 0 }}>Rien à découvrir pour le moment…</p>
           <p style={{ color: INK_M, fontSize: 13, margin: 0, maxWidth: 380 }}>
             Les suggestions viennent des artistes que tu suis et de ce que tu écoutes. Reviens après quelques écoutes.
           </p>

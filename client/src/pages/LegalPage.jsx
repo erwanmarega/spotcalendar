@@ -16,8 +16,8 @@ const LegalPage = () => {
         </button>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 md:px-8 pt-32 pb-16">
-        <h2 className="text-4xl font-extrabold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-white to-[#f4ede0]">
+      <main className="max-w-3xl mx-auto px-4 md:px-8 pt-24 md:pt-32 pb-16 break-words">
+        <h2 className="text-3xl md:text-4xl font-extrabold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-white to-[#f4ede0]">
           Politique de confidentialité
         </h2>
         <p className="text-gray-400 text-sm mb-10">Dernière mise à jour : décembre 2026</p>

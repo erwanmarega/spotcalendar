@@ -7,7 +7,17 @@ import PropTypes from "prop-types";
 const STEP_COUNT = 5;
 
 const Icon = ({ children }) => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.7"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     {children}
   </svg>
 );
@@ -120,13 +130,18 @@ const MonthStep = () => {
   return (
     <div className="cs-month">
       {["L", "M", "M", "J", "V", "S", "D"].map((d, i) => (
-        <span key={i} className="cs-month__head">{d}</span>
+        <span key={i} className="cs-month__head">
+          {d}
+        </span>
       ))}
       {cells.map((d, i) => {
         if (d === null) return <span key={`e${i}`} />;
         const rel = RELEASES.filter((r) => r.day === d);
         return (
-          <div key={d} className={`cs-month__cell${d === today ? " is-today" : ""}`}>
+          <div
+            key={d}
+            className={`cs-month__cell${d === today ? " is-today" : ""}`}
+          >
             <span className="cs-month__num">{d}</span>
             {rel.length > 0 && (
               <span className="cs-month__covers">
@@ -135,7 +150,9 @@ const MonthStep = () => {
                 ))}
               </span>
             )}
-            {d === today && rel.length > 0 && <span className="cs-month__badge">{rel.length}</span>}
+            {d === today && rel.length > 0 && (
+              <span className="cs-month__badge">{rel.length}</span>
+            )}
           </div>
         );
       })}
@@ -179,7 +196,9 @@ const AgendaStep = () => {
               <Cover release={r} size={40} />
               <span className="cs-row__text">
                 <span className="cs-row__title">{r.title}</span>
-                <span className="cs-row__sub">{r.artist} · {r.type}</span>
+                <span className="cs-row__sub">
+                  {r.artist} · {r.type}
+                </span>
               </span>
               <span className="cs-badge">{r.genre}</span>
             </div>
@@ -194,7 +213,12 @@ const GenresStep = () => (
   <div className="cs-genres">
     <div className="cs-pills">
       {GENRES.map((g) => (
-        <span key={g} className={`cs-pill${ACTIVE_GENRES.includes(g) ? " is-on" : ""}`}>{g}</span>
+        <span
+          key={g}
+          className={`cs-pill${ACTIVE_GENRES.includes(g) ? " is-on" : ""}`}
+        >
+          {g}
+        </span>
       ))}
     </div>
     <div className="cs-bars">
@@ -203,7 +227,10 @@ const GenresStep = () => (
         <div key={b.label} className="cs-bar">
           <span className="cs-bar__label">{b.label}</span>
           <span className="cs-bar__track">
-            <span className={`cs-bar__fill ${i % 2 ? "is-accent-d" : "is-peach"}`} style={{ width: `${b.w}%` }} />
+            <span
+              className={`cs-bar__fill ${i % 2 ? "is-accent-d" : "is-peach"}`}
+              style={{ width: `${b.w}%` }}
+            />
           </span>
         </div>
       ))}
@@ -216,16 +243,23 @@ const HistoryStep = () => (
     <div className="cs-history__sort">
       <span className="cs-badge">Plus récent ↓</span>
     </div>
-    {[...RELEASES].reverse().slice(0, 5).map((r, i) => (
-      <div key={r.id} className="cs-row">
-        <Cover release={r} size={40} />
-        <span className="cs-row__text">
-          <span className="cs-row__title">{r.title}</span>
-          <span className="cs-row__sub">{r.artist} · {r.type}</span>
-        </span>
-        <span className="cs-badge cs-badge--muted">Sorti · {PAST_DATES[i]}</span>
-      </div>
-    ))}
+    {[...RELEASES]
+      .reverse()
+      .slice(0, 5)
+      .map((r, i) => (
+        <div key={r.id} className="cs-row">
+          <Cover release={r} size={40} />
+          <span className="cs-row__text">
+            <span className="cs-row__title">{r.title}</span>
+            <span className="cs-row__sub">
+              {r.artist} · {r.type}
+            </span>
+          </span>
+          <span className="cs-badge cs-badge--muted">
+            Sorti · {PAST_DATES[i]}
+          </span>
+        </div>
+      ))}
   </div>
 );
 
@@ -268,7 +302,8 @@ const CalendarShowcase = () => {
       const el = runwayRef.current;
       if (!el) return;
       const top = el.getBoundingClientRect().top + window.scrollY;
-      const target = top + ((i + 0.5) / STEP_COUNT) * (el.offsetHeight - window.innerHeight);
+      const target =
+        top + ((i + 0.5) / STEP_COUNT) * (el.offsetHeight - window.innerHeight);
       window.scrollTo({ top: target, behavior: reduced ? "auto" : "smooth" });
     },
     [clickMode, reduced]
@@ -304,16 +339,23 @@ const CalendarShowcase = () => {
             <div className="cs-left">
               <p className="sc-eyebrow">02 — Plan</p>
               <h2 id="showcase-title" className="cs-title">
-                Un calendrier <span className="sc-serif">rien que pour ton oreille.</span>
+                Un calendrier{" "}
+                <span className="sc-serif">rien que pour ton oreille</span>
               </h2>
 
               <div className="cs-controls">
-                <div className="cs-rail" role="group" aria-label="Vues du calendrier">
+                <div
+                  className="cs-rail"
+                  role="group"
+                  aria-label="Vues du calendrier"
+                >
                   {STEPS.map((s, i) => (
                     <button
                       key={s.label}
                       type="button"
-                      className={`cs-rail__btn${i === step ? " is-active" : ""}`}
+                      className={`cs-rail__btn${
+                        i === step ? " is-active" : ""
+                      }`}
                       style={{ "--i": i }}
                       aria-label={s.title}
                       aria-current={i === step ? "step" : undefined}
@@ -327,7 +369,13 @@ const CalendarShowcase = () => {
                 </div>
                 <div className="cs-text" aria-live="polite">
                   {STEPS.map((s, i) => (
-                    <div key={s.label} className={`cs-text__item${i === step ? " is-active" : ""}`} aria-hidden={i === step ? undefined : "true"}>
+                    <div
+                      key={s.label}
+                      className={`cs-text__item${
+                        i === step ? " is-active" : ""
+                      }`}
+                      aria-hidden={i === step ? undefined : "true"}
+                    >
                       <h3>{s.title}</h3>
                       <p>{s.desc}</p>
                     </div>
@@ -344,7 +392,14 @@ const CalendarShowcase = () => {
               <div className="cs-panel__bar">
                 <div className="cs-seg">
                   {["Mois", "Semaine", "Agenda"].map((l, i) => (
-                    <span key={l} className={`cs-seg__item${i === step ? " is-active" : ""}`}>{l}</span>
+                    <span
+                      key={l}
+                      className={`cs-seg__item${
+                        i === step ? " is-active" : ""
+                      }`}
+                    >
+                      {l}
+                    </span>
                   ))}
                 </div>
                 <span className="cs-panel__month sc-serif">
@@ -353,7 +408,10 @@ const CalendarShowcase = () => {
               </div>
               <div className="cs-panel__body">
                 {STEP_VIEWS.map((View, i) => (
-                  <div key={STEPS[i].label} className={`cs-step${i === step ? " is-active" : ""}`}>
+                  <div
+                    key={STEPS[i].label}
+                    className={`cs-step${i === step ? " is-active" : ""}`}
+                  >
                     <View />
                   </div>
                 ))}

@@ -15,7 +15,7 @@ const JustReleasedRow = ({ releases, today, lastVisit, isMobile, onListen }) => 
         .home-card { display: block; flex: 0 0 auto; scroll-snap-align: start; text-decoration: none; color: inherit; border-radius: 12px; }
         .home-card:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 3px; }
       `}</style>
-      <h2 id="home-just-released-title" style={{ fontFamily: '"Fraunces",serif', fontWeight: 400, fontSize: 22, margin: "0 0 14px", color: INK, letterSpacing: "-0.01em" }}>Vient de sortir</h2>
+      <h2 id="home-just-released-title" style={{ fontWeight: 400, fontSize: 22, margin: "0 0 14px", color: INK, letterSpacing: "-0.01em" }}>Vient de sortir</h2>
       <div className="home-jr-scroll" tabIndex={0} role="group" aria-labelledby="home-just-released-title"
         style={{ display: "flex", gap: 14, overflowX: "auto", scrollSnapType: "x mandatory", paddingBottom: 6 }}>
         {releases.map((r) => (

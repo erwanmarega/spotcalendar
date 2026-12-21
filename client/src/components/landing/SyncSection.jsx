@@ -41,7 +41,14 @@ const SyncSection = () => {
                   height={640}
                   loading="lazy"
                   decoding="async"
-                  style={{ "--i": i, "--x": l.x, "--y": l.y, "--w": l.w, "--r": l.r, "--depth": l.depth }}
+                  style={{
+                    "--i": i,
+                    "--x": l.x,
+                    "--y": l.y,
+                    "--w": l.w,
+                    "--r": l.r,
+                    "--depth": l.depth,
+                  }}
                 />
               );
             })}
@@ -50,10 +57,13 @@ const SyncSection = () => {
           <div className="sc-sync__center">
             <p className="sc-eyebrow">01 — Sync</p>
             <h2 id="sync-title" className="sc-sync__title">
-              Tes artistes, <span className="sc-serif">retrouvés tout seuls.</span>
+              Tes artistes,{" "}
+              <span className="sc-serif">retrouvés tout seuls</span>
             </h2>
             <div className="sc-sync__card">
-              <p className="sc-sync__line1">Ajoute tes artistes ou importe une playlist.</p>
+              <p className="sc-sync__line1">
+                Ajoute tes artistes ou importe une playlist.
+              </p>
               <p className="sc-sync__flow">
                 On suit{" "}
                 <span className="sc-sync__tok" style={{ "--k": 0 }}>
@@ -73,7 +83,8 @@ const SyncSection = () => {
               </p>
             </div>
             <p className="sc-sync__hint">
-              Recherche-les un par un ou colle le lien d&apos;une playlist Spotify publique. Tu gardes la main pour en ajouter ou en retirer.
+              Recherche-les un par un ou colle le lien d&apos;une playlist
+              Spotify publique. Tu gardes la main pour en ajouter ou en retirer.
             </p>
           </div>
 

@@ -6,7 +6,7 @@ import { searchArtists, importPlaylist } from "../../api";
 import { mergeArtists, removeArtist, GUEST_ARTISTS_MAX } from "./guestArtists";
 import { SURF, SURF2, SURF3, HAIR, HAIR2, INK, INK_S, INK_M, ACCENT, ACCENT_INK } from "./theme";
 
-const sectionTitle = { fontSize: 10.5, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: INK_M, margin: "0 0 10px" };
+const sectionTitle = { fontSize: "var(--section-size, 10.5px)", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: INK_M, margin: "0 0 10px" };
 const inputStyle = { flex: 1, minWidth: 0, background: SURF2, border: `1px solid ${HAIR}`, borderRadius: 10, color: INK, fontFamily: "inherit", fontSize: 13.5, padding: "9px 12px", outline: "none" };
 const primaryBtn = { background: ACCENT, color: ACCENT_INK, fontWeight: 700, fontSize: 12.5, padding: "8px 16px", borderRadius: 999, border: "none", cursor: "pointer", flexShrink: 0 };
 const ghostBtn = { background: "transparent", color: INK_S, fontWeight: 600, fontSize: 12, padding: "6px 12px", borderRadius: 999, border: `1px solid ${HAIR}`, cursor: "pointer", flexShrink: 0 };
@@ -16,14 +16,14 @@ const HELP = {
   playlist: "Le lien d'une playlist Spotify publique : dans Spotify, « Partager » puis « Copier le lien » (open.spotify.com/playlist/…). On ajoute les artistes de ses 500 premiers titres, 200 artistes max. Les playlists privées ou générées par Spotify (Daily Mix, Discover Weekly…) ne fonctionnent pas.",
 };
 
-const labelRow = { display: "flex", alignItems: "center", gap: 6, margin: sectionTitle.margin };
+const labelRow = { position: "relative", display: "flex", alignItems: "center", gap: 6, margin: sectionTitle.margin };
 
 // "?" button showing a tooltip on hover, keyboard focus, or tap (mobile).
 const HelpTip = ({ label, text }) => {
   const [open, setOpen] = useState(false);
   const tipId = useId();
   return (
-    <span style={{ position: "relative", display: "inline-flex" }} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+    <span className="md:relative" style={{ display: "inline-flex" }} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
       <button
         type="button" aria-label={`Aide : ${label}`} aria-describedby={open ? tipId : undefined}
         onClick={() => setOpen(true)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
@@ -72,7 +72,7 @@ const ImportForm = ({ label, help, placeholder, buttonLabel, onSubmit, onResult 
         <label htmlFor={inputId} style={{ ...sectionTitle, margin: 0 }}>{label}</label>
         {help && <HelpTip label={label} text={help} />}
       </div>
-      <div style={{ display: "flex", gap: 8 }}>
+      <div className="max-md:flex-col" style={{ display: "flex", gap: 8 }}>
         <input id={inputId} type="text" value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder} style={inputStyle} />
         <button type="submit" disabled={loading || !value.trim()} style={{ ...primaryBtn, opacity: loading || !value.trim() ? 0.5 : 1 }}>
           {loading ? "Import…" : buttonLabel}
@@ -99,6 +99,7 @@ const ManageArtistsPanel = ({ open, onClose, artists, onChange, isMobile = false
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState(null);
+  const dialogRef = useRef(null);
   const inputRef = useRef(null);
   const requestRef = useRef(0);
   const artistsRef = useRef(artists);
@@ -106,8 +107,8 @@ const ManageArtistsPanel = ({ open, onClose, artists, onChange, isMobile = false
   const titleId = useId();
 
   useEffect(() => {
-    if (open) inputRef.current?.focus();
-  }, [open]);
+    if (open) (isMobile ? dialogRef : inputRef).current?.focus();
+  }, [open, isMobile]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -156,20 +157,22 @@ const ManageArtistsPanel = ({ open, onClose, artists, onChange, isMobile = false
       style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,.65)", display: "flex", alignItems: "center", justifyContent: "center", padding: isMobile ? 0 : 24 }}
     >
       <div
-        role="dialog" aria-modal="true" aria-labelledby={titleId}
+        className="max-md:outline-none max-md:[&_button]:min-h-[44px] max-md:[&_button]:min-w-[44px]" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
         style={{
+          "--section-size": isMobile ? "12px" : undefined,
           background: SURF, border: isMobile ? "none" : `1px solid ${HAIR2}`, borderRadius: isMobile ? 0 : 16,
           width: "100%", maxWidth: isMobile ? "none" : 560, height: isMobile ? "100%" : "auto", maxHeight: isMobile ? "100%" : "88vh",
-          display: "flex", flexDirection: "column", color: INK, fontFamily: '"DM Sans", system-ui, sans-serif',
+          display: "flex", flexDirection: "column", color: INK,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 22px 12px" }}>
-          <h2 id={titleId} style={{ fontFamily: '"Fraunces",serif', fontWeight: 400, fontSize: 22, margin: 0 }}>Mes artistes</h2>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: isMobile ? "calc(8px + env(safe-area-inset-top)) 16px 8px" : "18px 22px 12px" }}>
+          <h2 id={titleId} style={{ fontWeight: 400, fontSize: 22, margin: 0 }}>Mes artistes</h2>
           <button type="button" onClick={onClose} aria-label="Fermer" style={{ ...ghostBtn, border: "none", fontSize: 18, lineHeight: 1, padding: "4px 10px" }}>×</button>
         </div>
 
-        <div style={{ flex: 1, overflowY: "auto", padding: "0 22px 12px", display: "flex", flexDirection: "column", gap: 24, scrollbarWidth: "thin", scrollbarColor: `${HAIR} transparent` }}>
+        <div style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", padding: isMobile ? "0 16px 12px" : "0 22px 12px", display: "flex", flexDirection: "column", gap: 24, scrollbarWidth: "thin", scrollbarColor: `${HAIR} transparent` }}>
+          {isMobile && <p style={{ fontSize: 14, color: INK_S }}>Tes artistes sont enregistrés sur cet appareil.</p>}
           <section>
             <div style={labelRow}>
               <label htmlFor={`${titleId}-search`} style={{ ...sectionTitle, margin: 0 }}>Rechercher un artiste</label>
@@ -237,7 +240,7 @@ const ManageArtistsPanel = ({ open, onClose, artists, onChange, isMobile = false
           </section>
         </div>
 
-        <div style={{ display: "flex", justifyContent: "center", borderTop: `1px solid ${HAIR2}`, padding: "4px 0" }}>
+        <div style={{ display: "flex", justifyContent: "center", borderTop: `1px solid ${HAIR2}`, padding: isMobile ? "4px 0 calc(4px + env(safe-area-inset-bottom))" : "4px 0" }}>
           <SpotifyAttribution color={INK_M} />
         </div>
       </div>

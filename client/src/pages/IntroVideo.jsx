@@ -30,8 +30,9 @@ const IntroVideo = ({ onFinish }) => {
       }`}
     >
       <video
-        className="w-1/4 h-auto object-cover"
+        className="w-2/3 md:w-1/4 h-auto object-cover"
         autoPlay
+        playsInline
         muted
         onEnded={gererFinVideo}
         onError={gererFinVideo}
@@ -41,7 +42,7 @@ const IntroVideo = ({ onFinish }) => {
       </video>
       <button
         onClick={gererFinVideo}
-        className="absolute top-5 right-5 bg-white text-black px-4 py-2 rounded-lg shadow-md hover:bg-gray-200 transition"
+        className="absolute max-md:min-h-11 top-5 right-5 bg-white text-black px-4 py-2 rounded-lg shadow-md hover:bg-gray-200 transition"
       >
         Passer
       </button>

@@ -6,7 +6,7 @@ export const AppInitial = ({ size = 26 }) => (
   <span
     aria-hidden="true"
     className="grid place-items-center flex-shrink-0"
-    style={{ width: size, height: size, background: "var(--surf3, #26221d)", color: "var(--ink)", borderRadius: size * 0.27, fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: size * 0.62, lineHeight: 1 }}
+    style={{ width: size, height: size, background: "var(--surf3, #26221d)", color: "var(--ink)", borderRadius: size * 0.27, fontWeight: 500, fontSize: size * 0.62, lineHeight: 1 }}
   >
     S
   </span>
@@ -15,7 +15,7 @@ export const AppInitial = ({ size = 26 }) => (
 export const Wordmark = ({ size = 26 }) => (
   <span className="inline-flex items-center tracking-tight" style={{ fontSize: size * 0.66 }}>
     <span>
-      <span style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: "1.12em", letterSpacing: "-0.01em" }}>Sillon</span>
+      <span style={{ fontWeight: 500, fontSize: "1.12em", letterSpacing: "-0.01em" }}>Sillon</span>
     </span>
   </span>
 );
@@ -57,7 +57,7 @@ export const AuthCtas = ({ isLoggedIn, onGuest, onSpotify, onDemo, align = "cent
       </button>
     </div>
     {!isLoggedIn && (
-      <p className={`text-[12.5px] text-[var(--ink-m)] m-0 ${align === "center" ? "text-center" : ""}`}>
+      <p className={`text-[12.5px] max-[760px]:text-sm text-[var(--ink-m)] m-0 ${align === "center" ? "text-center" : ""}`}>
         Connexion Spotify sur invitation pendant la bêta : Spotify limite le nombre de comptes autorisés.
       </p>
     )}
@@ -65,7 +65,7 @@ export const AuthCtas = ({ isLoggedIn, onGuest, onSpotify, onDemo, align = "cent
       <button
         type="button"
         onClick={onDemo}
-        className="text-[13.5px] text-[var(--ink-m)] hover:text-[var(--ink)] transition-colors underline underline-offset-4 decoration-[var(--hair)]"
+        className="text-[13.5px] max-[760px]:text-[15px] text-[var(--ink-m)] hover:text-[var(--ink)] transition-colors underline underline-offset-4 decoration-[var(--hair)]"
       >
         Voir la démo sans compte →
       </button>
