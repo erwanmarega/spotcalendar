@@ -51,13 +51,14 @@ export const ReleaseRow = ({ release: r, today, isMobile, onListen }) => {
           {released ? (
             <SpotifyListenButton
               className="cal-spotify cal-focus"
+              compact={isMobile}
               href={r.lienSpotify}
               title={r.titre}
               onClick={() => onListen?.(r.titre)}
-              style={{ fontSize: 12, padding: "3px 14px 3px 8px" }}
+              style={isMobile ? { width: 44, height: 44 } : { fontSize: 12, padding: "3px 14px 3px 8px" }}
             />
           ) : (
-            <span style={{ fontFamily: '"JetBrains Mono",monospace', fontSize: 11.5, padding: "4px 9px", borderRadius: 8, background: diff <= 1 ? "rgba(244,237,224,.14)" : SURF3, color: diff <= 1 ? ACCENT : INK_S }}>
+            <span style={{ fontSize: 11.5, padding: "4px 9px", borderRadius: 8, background: diff <= 1 ? "rgba(244,237,224,.14)" : SURF3, color: diff <= 1 ? ACCENT : INK_S }}>
               {getDaysLabel(r.date, today)}
             </span>
           )}
@@ -67,7 +68,7 @@ export const ReleaseRow = ({ release: r, today, isMobile, onListen }) => {
             aria-label={`Ajouter ${r.titre} à mon agenda`}
             title="Ajouter à mon agenda"
             onClick={() => downloadIcs([r], `${r.artiste}-${r.titre}`)}
-            style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "transparent", color: INK_S, border: `1px solid ${HAIR}`, borderRadius: 999, fontSize: 12, fontWeight: 500, cursor: "pointer", padding: isMobile ? 0 : "5px 12px", width: isMobile ? 32 : "auto", height: isMobile ? 32 : "auto", justifyContent: "center" }}
+            style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "transparent", color: INK_S, border: `1px solid ${HAIR}`, borderRadius: 999, fontSize: 12, fontWeight: 500, cursor: "pointer", padding: isMobile ? 0 : "5px 12px", width: isMobile ? 44 : "auto", height: isMobile ? 44 : "auto", justifyContent: "center" }}
           >
             <CalendarPlusIcon />
             {!isMobile && "Ajouter à mon agenda"}
@@ -97,7 +98,7 @@ const DayPanel = ({ day, releases, today, isMobile, month, monthReleases, onList
         ...(isMobile ? { background: "transparent", border: "none" } : { position: "sticky", top: 16, alignSelf: "flex-start" }),
       }}
     >
-      <h2 style={{ fontFamily: '"Fraunces",serif', fontWeight: 400, fontSize: isMobile ? 22 : 30, lineHeight: 1.1, margin: 0, color: INK, letterSpacing: "-0.02em" }}>
+      <h2 style={{ fontWeight: 400, fontSize: isMobile ? 22 : 30, lineHeight: 1.1, margin: 0, color: INK, letterSpacing: "-0.02em" }}>
         {capitalize(day.format("dddd D MMMM"))}
       </h2>
       <p style={{ fontSize: 13.5, color: INK_M, margin: "6px 0 0" }} aria-live="polite">
@@ -121,7 +122,7 @@ const DayPanel = ({ day, releases, today, isMobile, month, monthReleases, onList
           type="button"
           className="cal-link cal-focus"
           onClick={() => downloadIcs(monthReleases, `sillon-${month.format("YYYY-MM")}`, { calName: `Sillon — ${capitalize(month.format("MMMM YYYY"))}` })}
-          style={{ background: "none", border: "none", color: PEACH, fontSize: 13, cursor: "pointer", padding: "8px 0 0", marginTop: 8 }}
+          style={{ background: "none", border: "none", color: PEACH, fontSize: 13, cursor: "pointer", minHeight: isMobile ? 44 : undefined, padding: "8px 0 0", marginTop: 8 }}
         >
           Exporter le mois (.ics)
         </button>

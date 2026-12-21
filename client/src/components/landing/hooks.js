@@ -2,25 +2,28 @@ import { useEffect, useRef, useState } from "react";
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-const getReducedMotionQuery = () =>
+const getMediaQuery = (query) =>
   typeof window !== "undefined" && typeof window.matchMedia === "function"
-    ? window.matchMedia("(prefers-reduced-motion: reduce)")
+    ? window.matchMedia(query)
     : null;
 
-/** True when the user asked the OS to reduce motion. Updates live. */
-export function useReducedMotion() {
-  const [reduced, setReduced] = useState(() => Boolean(getReducedMotionQuery()?.matches));
+export function useMediaQuery(query) {
+  const [matches, setMatches] = useState(() => Boolean(getMediaQuery(query)?.matches));
 
   useEffect(() => {
-    const mq = getReducedMotionQuery();
+    const mq = getMediaQuery(query);
     if (!mq) return undefined;
-    const onChange = () => setReduced(mq.matches);
+    const onChange = () => setMatches(mq.matches);
     onChange();
     mq.addEventListener?.("change", onChange);
     return () => mq.removeEventListener?.("change", onChange);
-  }, []);
+  }, [query]);
 
-  return reduced;
+  return matches;
+}
+
+export function useReducedMotion() {
+  return useMediaQuery("(prefers-reduced-motion: reduce)");
 }
 
 /**
@@ -35,8 +38,8 @@ export function useReducedMotion() {
  * set React state when a derived value (e.g. a step index) actually changes.
  * With reduced motion, `--p` is pinned to `reducedValue` (default 1 = final state) and no listener runs.
  */
-export function useScrollProgress(ref, { mode = "runway", onProgress, reducedValue = 1 } = {}) {
-  const reduced = useReducedMotion();
+export function useScrollProgress(ref, { mode = "runway", onProgress, disabled = false, reducedValue = 1 } = {}) {
+  const reduced = useReducedMotion() || disabled;
   const cbRef = useRef(onProgress);
   cbRef.current = onProgress;
 

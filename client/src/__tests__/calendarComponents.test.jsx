@@ -259,6 +259,12 @@ const sidebarProps = (over = {}) => ({
 });
 
 describe('Sidebar', () => {
+  it('distinguishes an empty collection from an unsuccessful search', () => {
+    render(<Sidebar {...sidebarProps({ artistesFiltres: [], artistesCount: 0 })} />);
+    expect(screen.getByText(/Aucun artiste suivi/)).toBeVisible();
+    expect(screen.queryByText(/Aucun résultat/)).not.toBeInTheDocument();
+  });
+
   it('calls onOpenArtist with the artist and closes the drawer', async () => {
     const props = sidebarProps();
     render(<Sidebar {...props} />);
@@ -297,7 +303,7 @@ describe('Sidebar guest email recap', () => {
   const guest = (guestSubStatus) => render(<Sidebar {...sidebarProps({ isGuest: true, guestSubStatus })} />);
 
   it.each([
-    [null, 'Tes sorties de la semaine par email', 'false'],
+    [null, 'Tes sorties par email', 'false'],
     ['pending', 'En attente de confirmation : vérifie ta boîte mail', 'true'],
     ['active', 'Chaque lundi par email', 'true'],
   ])('status %s shows its subtitle and switch state', (status, text, checked) => {

@@ -178,7 +178,6 @@
   color: var(--ink-m);
 }
 .sc-notify__when {
-  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink-m);
   text-transform: uppercase;

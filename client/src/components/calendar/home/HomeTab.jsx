@@ -26,7 +26,7 @@ const HomeTab = ({ releases, topArtists, today, lastVisit, loading, isMobile, us
   if (all.length === 0) {
     return (
       <div style={{ padding: "48px 0", textAlign: "center" }}>
-        <h1 style={{ fontFamily: '"Fraunces",serif', fontStyle: "italic", fontWeight: 400, fontSize: 26, color: INK_S, margin: "0 0 8px" }}>Rien à l&apos;horizon pour l&apos;instant…</h1>
+        <h1 style={{ fontStyle: "italic", fontWeight: 400, fontSize: 26, color: INK_S, margin: "0 0 8px" }}>Rien à l&apos;horizon pour l&apos;instant…</h1>
         <p style={{ fontSize: 13.5, color: INK_M, margin: 0 }}>Dès qu&apos;un artiste que tu suis sortira quelque chose, tu le verras ici.</p>
       </div>
     );
@@ -47,7 +47,7 @@ const HomeTab = ({ releases, topArtists, today, lastVisit, loading, isMobile, us
     subline = `Prochaine sortie : ${nextRelease.titre} — ${nextRelease.artiste} (${getDaysLabel(nextRelease.date, today)})`;
   }
 
-  const h1Style = { fontFamily: '"Fraunces",serif', fontWeight: 400, fontSize: isMobile ? 28 : 38, lineHeight: 1.1, letterSpacing: "-0.02em", margin: 0, color: INK };
+  const h1Style = { fontWeight: 400, fontSize: isMobile ? 28 : 38, lineHeight: 1.1, letterSpacing: "-0.02em", margin: 0, color: INK };
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? 28 : 40 }}>
@@ -70,7 +70,7 @@ const HomeTab = ({ releases, topArtists, today, lastVisit, loading, isMobile, us
 
       <div>
         <button type="button" onClick={onOpenCalendar}
-          style={{ background: "none", border: "none", padding: "6px 0", color: INK_M, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}
+          style={{ background: "none", border: "none", minHeight: isMobile ? 44 : undefined, padding: "6px 0", color: INK_M, fontSize: isMobile ? 15 : 13, cursor: "pointer", fontFamily: "inherit" }}
           onMouseEnter={(e) => { e.currentTarget.style.color = ACCENT; }}
           onMouseLeave={(e) => { e.currentTarget.style.color = INK_M; }}>
           Voir le calendrier complet →

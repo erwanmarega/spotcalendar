@@ -53,10 +53,10 @@ const GuestEmailDialog = ({ open, onClose, artistIds, onSubscribed, isMobile = f
       style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
     >
       <div
-        role="dialog" aria-modal="true" aria-labelledby={titleId}
-        style={{ width: isMobile ? "100%" : 420, maxWidth: "100%", background: SURF, border: `1px solid ${HAIR2}`, borderRadius: 16, padding: 22, color: INK, boxShadow: "0 24px 60px -20px rgba(0,0,0,.7)" }}
+        className="max-md:[&_button]:min-h-[44px] max-md:[&_button]:w-full" role="dialog" aria-modal="true" aria-labelledby={titleId}
+        style={{ width: isMobile ? "100%" : 420, maxWidth: "100%", background: SURF, border: `1px solid ${HAIR2}`, borderRadius: 16, maxHeight: "100%", overflowY: "auto", overscrollBehavior: "contain", padding: isMobile ? 16 : 22, color: INK, boxShadow: "0 24px 60px -20px rgba(0,0,0,.7)" }}
       >
-        <h2 id={titleId} style={{ fontFamily: "'Fraunces',serif", fontWeight: 500, fontSize: 20, margin: "0 0 12px" }}>Récap du lundi</h2>
+        <h2 id={titleId} style={{ fontWeight: 500, fontSize: 20, margin: "0 0 12px" }}>Récap du lundi</h2>
         {done ? (
           <>
             <p role="status" style={{ fontSize: 13.5, lineHeight: 1.5, color: INK_S, margin: "0 0 18px" }}>
@@ -73,12 +73,12 @@ const GuestEmailDialog = ({ open, onClose, artistIds, onSubscribed, isMobile = f
               id={inputId} ref={inputRef} type="email" required value={email} autoComplete="email"
               onChange={(e) => setEmail(e.target.value)} placeholder="toi@exemple.fr" style={inputStyle}
             />
-            <p style={{ fontSize: 12, lineHeight: 1.5, color: INK_M, margin: "10px 0 0" }}>
+            <p style={{ fontSize: isMobile ? 14 : 12, lineHeight: 1.5, color: INK_M, margin: "10px 0 0" }}>
               Chaque lundi, un email avec les sorties de la semaine de tes artistes. Tu confirmes ton adresse par email, et tu peux te désabonner en un clic.{" "}
               <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: INK_S, textDecoration: "underline" }}>Confidentialité</a>
             </p>
             {error && <p role="alert" style={{ fontSize: 12.5, color: "#e08a8a", margin: "10px 0 0" }}>{error}</p>}
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 18 }}>
+            <div style={{ display: "flex", justifyContent: "flex-end", flexDirection: isMobile ? "column-reverse" : "row", gap: 8, marginTop: 18 }}>
               <button type="button" onClick={onClose} style={ghostBtn}>Annuler</button>
               <button type="submit" disabled={loading || !email.trim()} style={{ ...primaryBtn, opacity: loading || !email.trim() ? 0.5 : 1 }}>
                 {loading ? "Envoi…" : "Recevoir le récap"}

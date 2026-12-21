@@ -58,7 +58,7 @@ const CalendarTab = ({ releases, today, isMobile, loading, onListen }) => {
 
   const nav = (dir, label) => (
     <button type="button" className="cal-ghost cal-focus" aria-label={label} onClick={() => goMonth(month.add(dir === "left" ? -1 : 1, "month"))}
-      style={{ width: 36, height: 36, borderRadius: "50%", border: `1px solid ${HAIR}`, background: SURF2, display: "grid", placeItems: "center", color: INK_S, cursor: "pointer" }}>
+      style={{ width: isMobile ? 44 : 36, height: isMobile ? 44 : 36, borderRadius: "50%", border: `1px solid ${HAIR}`, background: SURF2, display: "grid", placeItems: "center", color: INK_S, cursor: "pointer" }}>
       <Chevron dir={dir} />
     </button>
   );
@@ -71,29 +71,29 @@ const CalendarTab = ({ releases, today, isMobile, loading, onListen }) => {
       <style>{CAL_STYLES}</style>
       <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", justifyContent: "space-between", gap: 16, marginBottom: 22 }}>
         <div>
-          <h1 style={{ fontFamily: '"Fraunces",serif', fontWeight: 400, fontSize: isMobile ? 30 : 44, lineHeight: 1.05, margin: "0 0 14px", letterSpacing: "-0.02em", color: INK }}>
+          <h1 style={{ fontWeight: 400, fontSize: isMobile ? 30 : 44, lineHeight: 1.05, margin: "0 0 14px", letterSpacing: "-0.02em", color: INK }}>
             <em style={{ color: PEACH }}>{monthWord}</em> {month.format("YYYY")}
           </h1>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             {nav("left", "Mois précédent")}
             {nav("right", "Mois suivant")}
-            <button type="button" className="cal-ghost cal-focus" onClick={goToday} style={{ padding: "8px 16px", borderRadius: 999, border: `1px solid ${HAIR}`, background: "transparent", color: INK_S, fontSize: 13, cursor: "pointer" }}>
+            <button type="button" className="cal-ghost cal-focus" onClick={goToday} style={{ minHeight: isMobile ? 44 : undefined, padding: "8px 16px", borderRadius: 999, border: `1px solid ${HAIR}`, background: "transparent", color: INK_S, fontSize: 13, cursor: "pointer" }}>
               Aujourd&apos;hui
             </button>
           </div>
         </div>
-        <div style={{ display: "flex", flexDirection: isMobile ? "row" : "column", alignItems: isMobile ? "center" : "flex-end", justifyContent: "space-between", gap: 12 }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: isMobile ? "stretch" : "flex-end", justifyContent: "space-between", gap: 12 }}>
           <div style={{ display: "inline-flex", background: SURF2, border: `1px solid ${HAIR}`, borderRadius: 999, padding: 4, gap: 2 }}>
             {VIEWS.map(([id, label]) => (
               <button key={id} type="button" className="cal-focus" aria-pressed={view === id} onClick={() => setView(id)}
-                style={{ padding: "6px 16px", borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: "pointer", border: "none", background: view === id ? INK : "transparent", color: view === id ? BG : INK_M }}>
+                style={{ flex: isMobile ? 1 : undefined, minHeight: isMobile ? 44 : undefined, padding: "6px 16px", borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: "pointer", border: "none", background: view === id ? INK : "transparent", color: view === id ? BG : INK_M }}>
                 {label}
               </button>
             ))}
           </div>
           <div style={{ display: "flex", gap: 6 }}>
             {TYPE_FILTERS.map(([id, label]) => (
-              <button key={id} type="button" className="cal-focus" aria-pressed={typeFilter === id} onClick={() => setTypeFilter(id)} style={pill(typeFilter === id)}>
+              <button key={id} type="button" className="cal-focus" aria-pressed={typeFilter === id} onClick={() => setTypeFilter(id)} style={{ ...pill(typeFilter === id), ...(isMobile && { flex: 1, minHeight: 44, padding: "6px" }) }}>
                 {label}
               </button>
             ))}

@@ -1,5 +1,6 @@
+import HeroSection from "../components/landing/HeroSection";
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { useRef } from 'react';
 import { segment, useReducedMotion, useScrollProgress } from '../components/landing/hooks';
 import PropTypes from 'prop-types';
@@ -119,5 +120,30 @@ describe('useScrollProgress', () => {
     const removed = removeSpy.mock.calls.map((c) => c[0]);
     expect(removed).toContain('scroll');
     expect(removed).toContain('resize');
+  });
+});
+
+describe('responsive hero', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('restores access to hero actions on mobile and resumes scroll animation on desktop', () => {
+    const phone = Object.assign(new EventTarget(), { matches: false });
+    vi.stubGlobal('matchMedia', query => query.includes('max-width') ? phone : { matches: false });
+    vi.stubGlobal('innerHeight', 800);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top: -400, height: 1600 });
+    const { container } = render(
+      <HeroSection isLoggedIn={false} onGuest={vi.fn()} onSpotify={vi.fn()} onDemo={vi.fn()} />
+    );
+    const copy = container.querySelector('.hero__copy');
+    expect(copy.inert).toBe(true);
+    phone.matches = true;
+    act(() => phone.dispatchEvent(new Event('change')));
+    expect(copy.inert).toBe(false);
+    phone.matches = false;
+    act(() => phone.dispatchEvent(new Event('change')));
+    expect(copy.inert).toBe(true);
   });
 });

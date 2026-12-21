@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
-import { useScrollProgress } from "./hooks";
+import { useMediaQuery, useScrollProgress } from "./hooks";
 import { HERO_IMAGE, RELEASES } from "./data";
 import { AuthCtas, Chip } from "./shared";
 import "./HeroSection.css";
@@ -19,7 +19,12 @@ const HeroSection = ({ isLoggedIn, onGuest, onSpotify, onDemo }) => {
     if (el.inert !== hidden) el.inert = hidden;
     el.classList.toggle("is-past", hidden);
   }, []);
-  useScrollProgress(runwayRef, { onProgress });
+  const mobile = useMediaQuery("(max-width: 760px)");
+  useScrollProgress(runwayRef, {
+    onProgress,
+    disabled: mobile,
+    reducedValue: 0,
+  });
 
   // The image card must start just below the CTAs whatever the viewport/font size: measure the copy block
   // and expose its bottom edge as --card-top (px) on the stage.
@@ -51,13 +56,15 @@ const HeroSection = ({ isLoggedIn, onGuest, onSpotify, onDemo }) => {
               Beta · Gratuit pendant la beta
             </p>
             <h1 id="hero-title" className="hero__title">
-              Chaque <Chip variant="plus">+single</Chip> de <Chip variant="at">@tes artistes</Chip>,
+              Chaque <Chip variant="plus">+single</Chip> de{" "}
+              <Chip variant="at">@tes artistes</Chip>,
               <br />
-              <span className="sc-serif">dans ton calendrier.</span>
+              <span className="sc-serif">dans ton calendrier</span>
             </h1>
             <p className="hero__sub">
-              Ajoute tes artistes ou importe une playlist Spotify : Sillon te prévient dès qu&apos;un album, un single
-              ou un EP sort. Sans compte, plus aucune sortie manquée.
+              Ajoute tes artistes ou importe une playlist Spotify : Sillon te
+              prévient dès qu&apos;un album, un single ou un EP sort. Sans
+              compte, plus aucune sortie manquée.
             </p>
             <AuthCtas
               align="center"
@@ -91,13 +98,24 @@ const HeroSection = ({ isLoggedIn, onGuest, onSpotify, onDemo }) => {
                   <i className="hero__peach-dot" />
                   Sortie aujourd&apos;hui · Vendredi 11
                 </span>
-                <img src={FEATURED.cover} width={112} height={112} alt="" className="hero__cover-lg" />
+                <img
+                  src={FEATURED.cover}
+                  width={112}
+                  height={112}
+                  alt=""
+                  className="hero__cover-lg"
+                />
                 <div className="hero__feat-title">{FEATURED.title}</div>
                 <div className="hero__feat-meta">
                   {FEATURED.artist} · {FEATURED.type}
                 </div>
                 <div className="hero__pill">
-                  <img src="/brand/spotify-icon-black.svg" width={21} height={20} alt="" />
+                  <img
+                    src="/brand/spotify-icon-black.svg"
+                    width={21}
+                    height={20}
+                    alt=""
+                  />
                   Écouter sur Spotify
                 </div>
               </div>
@@ -108,7 +126,13 @@ const HeroSection = ({ isLoggedIn, onGuest, onSpotify, onDemo }) => {
                 </div>
                 {WEEK.map((r) => (
                   <div className="hero__row" key={r.id}>
-                    <img src={r.cover} width={44} height={44} alt="" className="hero__cover-sm" />
+                    <img
+                      src={r.cover}
+                      width={44}
+                      height={44}
+                      alt=""
+                      className="hero__cover-sm"
+                    />
                     <div className="hero__row-text">
                       <div className="hero__row-title">{r.title}</div>
                       <div className="hero__row-meta">
@@ -117,7 +141,9 @@ const HeroSection = ({ isLoggedIn, onGuest, onSpotify, onDemo }) => {
                     </div>
                     <span
                       className={`hero__badge hero__mono ${
-                        r.when === "Aujourd'hui" ? "hero__badge--today" : "hero__badge--soon"
+                        r.when === "Aujourd'hui"
+                          ? "hero__badge--today"
+                          : "hero__badge--soon"
                       }`}
                     >
                       {r.when}

@@ -25,7 +25,7 @@ const HeroRelease = ({ release, status, today, isMobile, onListen }) => {
       `}</style>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "linear-gradient(135deg,rgba(12,11,10,.55) 0%,rgba(12,11,10,.25) 55%,rgba(12,11,10,.75) 100%)", zIndex: -1 }} />
       <div style={{ padding: isMobile ? 18 : 28, display: "flex", flexDirection: "column", gap: isMobile ? 16 : 22 }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 10.5, letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(244,237,224,.88)", fontWeight: 600, flexWrap: "wrap" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: isMobile ? 12 : 10.5, letterSpacing: isMobile ? "0.03em" : "0.08em", textTransform: "uppercase", color: "rgba(244,237,224,.88)", fontWeight: 600, flexWrap: "wrap" }}>
           <span className={status === "today" ? "home-pulse" : undefined} aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: status === "recent" ? PEACH : ACCENT, flexShrink: 0 }} />
           {label}
         </span>
@@ -34,8 +34,8 @@ const HeroRelease = ({ release, status, today, isMobile, onListen }) => {
             <a href={release.lienSpotify} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" style={{ display: "block", flexShrink: 0 }}>{cover}</a>
           )}
           <div style={{ minWidth: 0, flex: 1 }}>
-            <h2 id="home-hero-title" style={{ fontFamily: '"Fraunces",serif', fontWeight: 400, fontSize: isMobile ? 24 : 34, lineHeight: 1.1, margin: "0 0 6px", letterSpacing: "-0.02em", color: INK, overflowWrap: "anywhere" }}>{release.titre}</h2>
-            <div style={{ fontSize: 14, color: "rgba(244,237,224,.8)" }}>{release.artiste} · {typeLabel(release.type)}</div>
+            <h2 id="home-hero-title" style={{ fontWeight: 400, fontSize: isMobile ? 24 : 34, lineHeight: 1.1, margin: "0 0 6px", letterSpacing: "-0.02em", color: INK, overflowWrap: "anywhere" }}>{release.titre}</h2>
+            <div style={{ fontSize: 14, overflowWrap: "anywhere", color: "rgba(244,237,224,.8)" }}>{release.artiste} · {typeLabel(release.type)}</div>
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
@@ -45,7 +45,7 @@ const HeroRelease = ({ release, status, today, isMobile, onListen }) => {
             style={{ padding: "6px 20px 6px 12px", fontSize: 13.5, width: isMobile ? "100%" : "auto" }}
           />
           {status === "upcoming" && (
-            <span style={{ fontSize: 13, color: "rgba(244,237,224,.8)", fontStyle: "italic", fontFamily: '"Fraunces",serif' }}>{countdown}</span>
+            <span style={{ fontSize: 13, color: "rgba(244,237,224,.8)", fontStyle: "italic" }}>{countdown}</span>
           )}
         </div>
       </div>

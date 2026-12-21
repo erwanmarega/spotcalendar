@@ -5,7 +5,7 @@ import { INK, INK_M, INK_S, PEACH } from "../calendar/theme";
 import SpotifyListenButton from "../SpotifyListenButton";
 import { SectionHeader, Skel, typeText } from "./shared";
 
-const mono = { fontFamily: '"JetBrains Mono",monospace', fontSize: 10.5, fontWeight: 600, padding: "3px 8px", borderRadius: 999, whiteSpace: "nowrap" };
+const mono = { fontSize: 10.5, fontWeight: 600, padding: "3px 8px", borderRadius: 999, whiteSpace: "nowrap" };
 
 const LoopList = ({ releases, loading, today, onListen }) => {
   if (!loading && releases.length === 0) return null;
