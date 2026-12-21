@@ -2,7 +2,7 @@ const express = require('express');
 const crypto = require('crypto');
 const db = require('../db');
 const { sendGuestConfirmationEmail, describeError } = require('../services/emailService');
-const { purgeStalePending, normalizeForCap } = require('../services/guestSubscriptionService');
+const { quotaHash, purgeStalePending, normalizeForCap } = require('../services/guestSubscriptionService');
 const { apiPublicUrl } = require('../utils/publicUrl');
 const { formPageHeaders } = require('../utils/formPageHeaders');
 
@@ -15,7 +15,6 @@ const DOMAIN_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const ARTIST_ID_RE = /^[A-Za-z0-9]{22}$/;
 const MAX_ARTISTS = 200;
 const CONFIRM_TTL_MS = 24 * 60 * 60 * 1000;
-const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_CONFIRM_MAILS_PER_DAY = 3;
 const MAX_PENDING_ROWS = 50000;
 const globalDailyMax = () => Number.parseInt(process.env.GUEST_CONFIRM_DAILY_MAX, 10) || 300;
@@ -83,6 +82,49 @@ function requireSubscription(req, res, next) {
   next();
 }
 
+// Serialize quota checks and both inserts across SQLite connections.
+const reserveConfirmation = db.transaction((id, secret, email, artistIds) => {
+  purgeStalePending();
+
+  const now = Date.now();
+
+  const emailKey = normalizeForCap(email);
+  const keyHash = quotaHash(emailKey);
+
+  const perEmail = db.prepare('SELECT COUNT(*) AS n FROM guest_confirmation_attempts WHERE key_hash = ?')
+    .get(keyHash).n;
+  const global = db.prepare('SELECT COUNT(*) AS n FROM guest_confirmation_attempts').get().n;
+  const pending = db.prepare("SELECT COUNT(*) AS n FROM guest_subscriptions WHERE status = 'pending'").get().n;
+
+  // Over a cap: no row, no mail, same 202 shape (the client forgets the unknown id on its next 404)
+  const blocked = perEmail >= MAX_CONFIRM_MAILS_PER_DAY ? 'per-email'
+    : global >= globalDailyMax() ? 'global-daily'
+      : pending >= MAX_PENDING_ROWS ? 'pending-cap' : null;
+  if (blocked) {
+    console.warn(`[guest] confirmation skipped (${blocked}): last24h=${global} pending=${pending}`);
+    return null;
+  }
+
+  const confirmToken = randomToken();
+  db.prepare('INSERT INTO guest_confirmation_attempts (id, key_hash, created_at) VALUES (?, ?, ?)')
+    .run(id, keyHash, new Date(now).toISOString());
+  db.prepare(`
+    INSERT INTO guest_subscriptions
+      (id, email, email_key, artist_ids, secret_hash, status, confirm_token_hash, confirm_expires_at, created_at)
+    VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+  `).run(
+    id,
+    email,
+    emailKey,
+    JSON.stringify(artistIds),
+    sha256(secret),
+    sha256(confirmToken),
+    new Date(now + CONFIRM_TTL_MS).toISOString(),
+    new Date(now).toISOString(),
+  );
+  return confirmToken;
+});
+
 router.post('/guest-subscription', async (req, res) => {
   const email = parseEmail(req.body?.email);
   if (!email) return res.status(400).json({ error: 'Adresse email invalide' });
@@ -90,43 +132,10 @@ router.post('/guest-subscription', async (req, res) => {
   if (!artistIds) return res.status(400).json({ error: 'Liste d’artistes invalide' });
 
   try {
-    purgeStalePending();
-
-    const now = Date.now();
-    const since = new Date(now - DAY_MS).toISOString();
-    const emailKey = normalizeForCap(email);
     const id = crypto.randomUUID();
     const secret = randomToken();
-
-    const perEmail = db.prepare('SELECT COUNT(*) AS n FROM guest_subscriptions WHERE email_key = ? AND created_at > ?')
-      .get(emailKey, since).n;
-    const global = db.prepare('SELECT COUNT(*) AS n FROM guest_subscriptions WHERE created_at > ?').get(since).n;
-    const pending = db.prepare("SELECT COUNT(*) AS n FROM guest_subscriptions WHERE status = 'pending'").get().n;
-
-    // Over a cap: no row, no mail, same 202 shape (the client forgets the unknown id on its next 404)
-    const blocked = perEmail >= MAX_CONFIRM_MAILS_PER_DAY ? 'per-email'
-      : global >= globalDailyMax() ? 'global-daily'
-        : pending >= MAX_PENDING_ROWS ? 'pending-cap' : null;
-    if (blocked) {
-      console.warn(`[guest] confirmation skipped (${blocked}): last24h=${global} pending=${pending}`);
-      return res.status(202).json({ id, secret, status: 'pending' });
-    }
-
-    const confirmToken = randomToken();
-    db.prepare(`
-      INSERT INTO guest_subscriptions
-        (id, email, email_key, artist_ids, secret_hash, status, confirm_token_hash, confirm_expires_at, created_at)
-      VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?)
-    `).run(
-      id,
-      email,
-      emailKey,
-      JSON.stringify(artistIds),
-      sha256(secret),
-      sha256(confirmToken),
-      new Date(now + CONFIRM_TTL_MS).toISOString(),
-      new Date(now).toISOString(),
-    );
+    const confirmToken = reserveConfirmation.immediate(id, secret, email, artistIds);
+    if (!confirmToken) return res.status(202).json({ id, secret, status: 'pending' });
 
     // Not awaited: response time must not reveal whether a mail was sent
     const confirmUrl = `${apiPublicUrl()}/api/guest-subscription/confirm/${confirmToken}`;
@@ -136,7 +145,7 @@ router.post('/guest-subscription', async (req, res) => {
 
     res.status(202).json({ id, secret, status: 'pending' });
   } catch (error) {
-    console.error('Erreur guest-subscription POST :', error.message);
+    console.error('Erreur guest-subscription POST :', describeError(error));
     res.status(500).json({ error: 'Erreur lors de la création de l’abonnement' });
   }
 });
@@ -155,22 +164,19 @@ router.get('/guest-subscription/confirm/:token', (req, res) => {
 });
 
 router.post('/guest-subscription/confirm/:token', (req, res) => {
-  const row = findPendingByToken(req.params.token);
-  if (!row) return invalidPage(res);
-
   const confirm = db.transaction(() => {
+    const row = findPendingByToken(req.params.token);
+    if (!row) return false;
     db.prepare(`
       UPDATE guest_subscriptions
       SET status = 'active', confirmed_at = ?, confirm_token_hash = NULL, confirm_expires_at = NULL
       WHERE id = ?
     `).run(new Date().toISOString(), row.id);
-    if (row.email_key) {
-      db.prepare('DELETE FROM guest_subscriptions WHERE email_key = ? AND id != ?').run(row.email_key, row.id);
-    } else {
-      db.prepare('DELETE FROM guest_subscriptions WHERE email = ? AND id != ?').run(row.email, row.id);
-    }
+    // A shared quota key does not prove ownership of another mailbox.
+    db.prepare('DELETE FROM guest_subscriptions WHERE email = ? AND id != ?').run(row.email, row.id);
+    return true;
   });
-  confirm();
+  if (!confirm.immediate()) return invalidPage(res);
 
   page(res, 200, 'Abonnement confirmé', 'Tu recevras tes sorties chaque lundi.');
 });

@@ -179,7 +179,7 @@ describe('missed-releases / smart-releases', () => {
 describe('POST /api/refresh-token', () => {
   beforeEach(() => {
     db.prepare('DELETE FROM users').run();
-    db.prepare('INSERT INTO users (user_id, email, refresh_token) VALUES (?, ?, ?)')
+    db.prepare('INSERT INTO users (user_id, email, refresh_token, email_notifications) VALUES (?, ?, ?, 1)')
       .run('user1', 'u@example.com', encrypt('old-refresh'));
   });
 
@@ -209,5 +209,139 @@ describe('POST /api/refresh-token', () => {
     expect(res.status).toBe(200);
     const row = db.prepare('SELECT refresh_token FROM users WHERE user_id = ?').get('user1');
     expect(decrypt(row.refresh_token)).toBe('old-refresh');
+  });
+});
+
+describe('Notification consent and token retention', () => {
+  const row = () => db.prepare("SELECT * FROM users WHERE user_id = 'subscriber'").get();
+  const preferences = (enabled) => request(createApp()).post('/api/email-preferences')
+    .set('Cookie', ['access_token=access', 'refresh_token=refresh']).send({ enabled });
+
+  beforeEach(() => {
+    db.prepare('DELETE FROM users').run();
+    db.prepare("INSERT INTO users (user_id, email, refresh_token) VALUES ('subscriber', 'test@example.com', '')").run();
+    handler = async (config) => {
+      if (config.url.includes('accounts.spotify.com')) return ok({ access_token: 'fresh', refresh_token: 'rotated' });
+      if (config.url.endsWith('/v1/me')) return ok({ id: 'subscriber' });
+      if (config.url.includes('following')) return ok({ artists: { items: [] } });
+      return ok({ items: [] });
+    };
+  });
+
+  it('stores only an encrypted matching refresh token and clears it on opt-out', async () => {
+    const response = await preferences(true);
+    expect(response.status).toBe(200);
+    expect(response.headers['set-cookie'].join()).toContain('refresh_token=rotated');
+    expect(row().refresh_token).toMatch(/^enc:/);
+    expect(decrypt(row().refresh_token)).toBe('rotated');
+    expect(calls.every((call) => call.timeout === 10000)).toBe(true);
+    expect((await preferences(false)).status).toBe(200);
+    expect(row()).toMatchObject({ refresh_token: '', email_notifications: 0 });
+  });
+
+  it('rejects refresh credentials from a different account', async () => {
+    handler = async (config) => config.url.includes('accounts.spotify.com')
+      ? ok({ access_token: 'different' })
+      : ok({ id: config.headers.Authorization === 'Bearer access' ? 'subscriber' : 'other' });
+    expect((await preferences(true)).status).toBe(403);
+    expect(row()).toMatchObject({ refresh_token: '', email_notifications: 0 });
+  });
+
+  it('does not re-enable consent when a disable completes during verification', async () => {
+    const started = Promise.withResolvers();
+    const delayed = Promise.withResolvers();
+    handler = ({ url }) => {
+      if (url.includes('accounts.spotify.com')) {
+        started.resolve();
+        return delayed.promise;
+      }
+      return ok({ id: 'subscriber' });
+    };
+    const pending = preferences(true).then(response => response.status);
+    await started.promise;
+    expect((await preferences(false)).status).toBe(200);
+    delayed.resolve(ok({ access_token: 'fresh' }));
+    expect(await pending).toBe(409);
+    expect(row()).toMatchObject({ refresh_token: '', email_notifications: 0, consent_revision: 1 });
+  });
+
+  it('removes credentials on signed unsubscribe', async () => {
+    process.env.UNSUBSCRIBE_SECRET = 'u'.repeat(32);
+    db.prepare('UPDATE users SET email_notifications = 1, refresh_token = ?').run(encrypt('refresh'));
+    const token = require('../../services/emailService').generateUnsubscribeToken('subscriber');
+    await request(createApp()).post(`/api/unsubscribe/${token}`).expect(200);
+    expect(row()).toMatchObject({ refresh_token: '', email_notifications: 0 });
+  });
+
+  const cron = require('node-cron');
+  const schedule = cron.schedule;
+  let runWeeklyEmail;
+  try {
+    cron.schedule = () => {};
+    ({ runWeeklyEmail } = require('../../jobs/weeklyEmail'));
+  } finally {
+    cron.schedule = schedule;
+  }
+
+  it('claims once across overlapping runs and persists rotated tokens', async () => {
+    db.prepare('UPDATE users SET email_notifications = 1, refresh_token = ?').run(encrypt('refresh'));
+    await Promise.all([runWeeklyEmail(), runWeeklyEmail()]);
+    await runWeeklyEmail();
+    expect(calls.filter(({ url }) => url.includes('accounts.spotify.com'))).toHaveLength(1);
+    expect(decrypt(row().refresh_token)).toBe('rotated');
+    expect(row().last_email_sent).toBeTruthy();
+  });
+
+  it('drops revoked tokens and releases failed claims', async () => {
+    db.prepare('UPDATE users SET email_notifications = 1, refresh_token = ?').run(encrypt('refresh'));
+    handler = async () => httpError(400, { error: 'invalid_grant' });
+    await runWeeklyEmail();
+    expect(row()).toMatchObject({ refresh_token: '', email_notifications: 0, last_email_sent: null });
+  });
+});
+
+describe('Spotify transport', () => {
+  const { createSpotifyHttp } = require('../../utils/spotifyHttp');
+
+  it('shares bounded FIFO capacity between GET and token requests', async () => {
+    const http = createSpotifyHttp(1, 2, 1000);
+    let release;
+    handler = ({ url }) => url === '/first' ? new Promise((resolve) => {
+      release = () => resolve(ok({}));
+    }) : ok({});
+    const first = http.get('/first');
+    const second = http({ method: 'post', url: '/second' });
+    const third = http.get('/third');
+    await expect(http.get('/overflow')).rejects.toMatchObject({ status: 503 });
+    expect(calls.map(c => c.url)).toEqual(['/first']);
+    release();
+    await Promise.all([first, second, third]);
+    expect(calls.map(c => c.url)).toEqual(['/first', '/second', '/third']);
+  });
+
+  it('drops timed-out requests and releases capacity after failures', async () => {
+    const http = createSpotifyHttp(1, 1, 5);
+    let release;
+    handler = () => new Promise(resolve => { release = () => resolve(httpError(500)); });
+    const first = http.get('/first');
+    await expect(http.get('/expired')).rejects.toMatchObject({ status: 503 });
+    release();
+    await expect(first).rejects.toThrow();
+    handler = () => ok({});
+    await http.get('/next');
+    expect(calls.map(c => c.url)).toEqual(['/first', '/next']);
+  });
+
+  it('uses confidential credentials only on invalid_client, never invalid_grant', async () => {
+    const credentials = [];
+    handler = ({ data }) => {
+      credentials.push(new URLSearchParams(data).has('client_secret'));
+      return credentials.length === 1 ? httpError(401, { error: 'invalid_client' }) : ok({ access_token: 'ok' });
+    };
+    await service.refreshSpotifyToken('legacy');
+    expect(credentials).toEqual([false, true]);
+    handler = () => httpError(400, { error: 'invalid_grant' });
+    await expect(service.refreshSpotifyToken('revoked')).rejects.toThrow();
+    expect(calls).toHaveLength(3);
   });
 });

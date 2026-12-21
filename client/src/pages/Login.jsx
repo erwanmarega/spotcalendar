@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { checkTokens } from "../api";
+import { checkTokens, startOAuth } from "../api";
 import { enterGuestMode } from "../components/calendar/guestArtists";
 import SpotifyAttribution from "../components/SpotifyAttribution";
 import dayjs from "dayjs";
@@ -41,7 +41,9 @@ const MINI_CELLS = [
 const Login = () => {
   const navigate  = useNavigate();
   const location  = useLocation();
-  const messageErreur = location.state?.error || null;
+  const [connecting, setConnecting] = useState(false);
+  const [loginError, setLoginError] = useState(null);
+  const messageErreur = loginError || location.state?.error || null;
   const [heure, setHeure] = useState(() => dayjs().format("HH:mm"));
 
   const idClient      = import.meta.env.VITE_SPOTIFY_CLIENT_ID;
@@ -69,11 +71,18 @@ const Login = () => {
       .catch(() => {});
   }, [navigate, location]);
 
-  const gererConnexion = () => {
-    if (!urlAuth) return;
-    const state = crypto.randomUUID();
-    sessionStorage.setItem("oauth_state", state);
-    window.location.href = `${urlAuth}&${new URLSearchParams({ state })}`;
+  const gererConnexion = async () => {
+    if (!urlAuth || connecting) return;
+    setConnecting(true);
+    try {
+      const { state, challenge } = await startOAuth();
+      sessionStorage.setItem("oauth_state", state);
+      const params = new URLSearchParams({ state, code_challenge: challenge, code_challenge_method: "S256" });
+      window.location.href = `${urlAuth}&${params}`;
+    } catch {
+      setLoginError("Connexion indisponible. Réessaie dans un instant.");
+      setConnecting(false);
+    }
   };
 
   if (!idClient || !uriRedirection) {
@@ -264,7 +273,7 @@ const Login = () => {
               <span style={{ flex:1, height:1, background:HAIR }} />
             </div>
 
-            <button onClick={gererConnexion} className="login-btn-spotify" style={{
+            <button disabled={connecting} onClick={gererConnexion} className="login-btn-spotify" style={{
               width:"100%", display:"flex", alignItems:"center", justifyContent:"center", gap:10,
               padding:"12px 24px", borderRadius:14, border:"none", cursor:"pointer",
               background:SPOTIFY_GREEN, color:"#000",
@@ -301,7 +310,7 @@ const Login = () => {
                 onMouseLeave={e=>e.currentTarget.style.color=INK_M}
               >
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M7.5 2.5L4 6l3.5 3.5"/></svg>
-                Retour à l'accueil
+                Retour à l&apos;accueil
               </a>
               <a href="/privacy" style={{ fontSize:12, color:INK_F, textDecoration:"none" }}
                 onMouseEnter={e=>e.currentTarget.style.color=INK_M}

@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const axios = require('axios');
+const axios = require('../utils/spotifyHttp');
 
 const clientId = process.env.SPOTIFY_CLIENT_ID;
 const clientSecret = process.env.SPOTIFY_CLIENT_SECRET;
@@ -10,19 +10,28 @@ const ARTIST_CONCURRENCY = 5;
 const COOLDOWN_MESSAGE = 'Spotify est très sollicité, réessaie dans un instant';
 
 async function refreshSpotifyToken(refreshToken) {
-  const response = await axios({
+  const exchange = (credentials) => axios({
     method: 'post',
     url: 'https://accounts.spotify.com/api/token',
     data: new URLSearchParams({
       grant_type: 'refresh_token',
       refresh_token: refreshToken,
       client_id: clientId,
-      client_secret: clientSecret,
+      ...credentials,
     }),
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     timeout: REQUEST_TIMEOUT,
   });
-  return response.data.access_token;
+  let response;
+  try {
+    response = await exchange({});
+  } catch (error) {
+    // Older confidential grants require client authentication.
+    if (error.response?.data?.error !== 'invalid_client' || !clientSecret) throw error;
+    response = await exchange({ client_secret: clientSecret });
+  }
+  if (!response.data.access_token) throw new Error('Missing Spotify access token');
+  return response.data;
 }
 
 async function fetchAllFollowedArtists(accessToken) {
@@ -149,7 +158,7 @@ async function computeMissedReleases(accessToken) {
           });
         }
       } catch (e) {
-        if (e.response?.status === 429) rateLimited = true;
+        if (e.status === 503 || e.response?.status === 429) rateLimited = true;
         else failures++;
       }
     }

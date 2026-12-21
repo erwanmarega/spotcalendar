@@ -1,12 +1,24 @@
 const express = require('express');
-const axios = require('axios');
+const axios = require('../utils/spotifyHttp');
 const db = require('../db');
 const { sendMissedReleasesEmail, generateUnsubscribeToken, getUserIdFromToken } = require('../services/emailService');
-const { computeMissedReleases } = require('../services/spotifyService');
+const { encrypt } = require('../utils/tokenCrypto');
+const { setRefreshCookie } = require('./auth');
+const { refreshSpotifyToken, computeMissedReleases } = require('../services/spotifyService');
 const { apiPublicUrl } = require('../utils/publicUrl');
 const { formPageHeaders } = require('../utils/formPageHeaders');
 
 const router = express.Router();
+
+async function getSpotifyUserId(token) {
+  const { data } = await axios.get('https://api.spotify.com/v1/me', {
+    headers: { Authorization: `Bearer ${token}` },
+    timeout: 10000,
+  });
+  if (!data.id) throw new Error('Missing Spotify user ID');
+  return data.id;
+}
+
 
 router.use('/unsubscribe', formPageHeaders);
 
@@ -17,14 +29,12 @@ router.get('/email-preferences', async (req, res) => {
   }
 
   try {
-    const meResponse = await axios.get('https://api.spotify.com/v1/me', {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    const user = db.prepare('SELECT email_notifications FROM users WHERE user_id = ?').get(meResponse.data.id);
+    const userId = await getSpotifyUserId(accessToken);
+    const user = db.prepare('SELECT email_notifications FROM users WHERE user_id = ?').get(userId);
     res.json({ enabled: user ? Boolean(user.email_notifications) : false });
   } catch (error) {
-    console.error('Erreur email-preferences GET :', error.message);
-    res.status(500).json({ error: 'Erreur lors de la récupération des préférences' });
+    console.error('Erreur email-preferences GET :', error.response?.status || 500);
+    res.status(error.status === 503 ? 503 : 500).json({ error: 'Erreur lors de la récupération des préférences' });
   }
 });
 
@@ -40,14 +50,32 @@ router.post('/email-preferences', async (req, res) => {
   }
 
   try {
-    const meResponse = await axios.get('https://api.spotify.com/v1/me', {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    db.prepare('UPDATE users SET email_notifications = ? WHERE user_id = ?').run(enabled ? 1 : 0, meResponse.data.id);
+    const userId = await getSpotifyUserId(accessToken);
+    const user = db.prepare('SELECT consent_revision FROM users WHERE user_id = ?').get(userId);
+    if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' });
+    let stored = '';
+    if (enabled) {
+      const current = req.cookies.refresh_token;
+      if (typeof current !== 'string' || !current) {
+        return res.status(401).json({ error: 'Refresh token required' });
+      }
+      const refreshed = await refreshSpotifyToken(current);
+      if (await getSpotifyUserId(refreshed.access_token) !== userId) {
+        return res.status(403).json({ error: 'Spotify account mismatch' });
+      }
+      if (refreshed.refresh_token) setRefreshCookie(res, refreshed.refresh_token);
+      stored = encrypt(refreshed.refresh_token || current);
+    }
+    // A concurrent unsubscribe must win while Spotify verifies the refresh cookie.
+    const result = db.prepare(`
+      UPDATE users SET email_notifications = ?, refresh_token = ?, consent_revision = consent_revision + 1
+      WHERE user_id = ? AND consent_revision = ?
+    `).run(enabled ? 1 : 0, stored, userId, user.consent_revision);
+    if (!result.changes) return res.status(409).json({ error: 'Préférences modifiées, réessaie' });
     res.json({ enabled });
   } catch (error) {
-    console.error('Erreur email-preferences POST :', error.message);
-    res.status(500).json({ error: 'Erreur lors de la mise à jour des préférences' });
+    console.error('Erreur email-preferences POST :', error.response?.status || 500);
+    res.status(error.status === 503 ? 503 : 500).json({ error: 'Erreur lors de la mise à jour des préférences' });
   }
 });
 
@@ -58,10 +86,8 @@ router.post('/test-email', async (req, res) => {
   }
 
   try {
-    const meResponse = await axios.get('https://api.spotify.com/v1/me', {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    const user = db.prepare('SELECT * FROM users WHERE user_id = ?').get(meResponse.data.id);
+    const userId = await getSpotifyUserId(accessToken);
+    const user = db.prepare('SELECT * FROM users WHERE user_id = ?').get(userId);
     if (!user) {
       return res.status(404).json({ error: 'Utilisateur non trouvé en base' });
     }
@@ -76,8 +102,8 @@ router.post('/test-email', async (req, res) => {
     await sendMissedReleasesEmail(user.email, releases, unsubscribeUrl);
     res.json({ message: `Email de test envoyé à ${user.email} avec ${releases.length} sorties` });
   } catch (error) {
-    console.error('Erreur test-email :', error.message);
-    res.status(500).json({ error: 'Erreur lors de l’envoi de l’email de test' });
+    console.error('Erreur test-email :', error.response?.status || 500);
+    res.status(error.status === 503 ? 503 : 500).json({ error: 'Erreur lors de l’envoi de l’email de test' });
   }
 });
 
@@ -126,7 +152,7 @@ router.post('/unsubscribe/:token', (req, res) => {
   if (userId.startsWith('g:')) {
     db.prepare('DELETE FROM guest_subscriptions WHERE id = ?').run(userId.slice(2));
   } else {
-    db.prepare('UPDATE users SET email_notifications = 0 WHERE user_id = ?').run(userId);
+    db.prepare("UPDATE users SET consent_revision = consent_revision + 1, email_notifications = 0, refresh_token = '' WHERE user_id = ?").run(userId);
   }
 
   res.send(`

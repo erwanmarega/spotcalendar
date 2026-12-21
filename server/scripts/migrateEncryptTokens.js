@@ -1,9 +1,9 @@
 require('dotenv').config({ path: `.env.${process.env.NODE_ENV || 'development'}` });
 
 const db = require('../db');
-const { encrypt, decrypt } = require('../utils/tokenCrypto');
+const { encrypt } = require('../utils/tokenCrypto');
 
-const users = db.prepare('SELECT user_id, refresh_token FROM users').all();
+const users = db.prepare("SELECT user_id, refresh_token FROM users WHERE refresh_token != ''").all();
 let migrated = 0;
 
 for (const user of users) {

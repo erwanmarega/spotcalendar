@@ -6,9 +6,10 @@ import Login from '../pages/Login';
 
 vi.mock('../api', () => ({
   checkTokens: vi.fn(),
+  startOAuth: vi.fn(),
 }));
 
-import { checkTokens } from '../api';
+import { checkTokens, startOAuth } from '../api';
 
 function renderLogin({ locationState = null } = {}) {
   const initialEntries = locationState ? [{ pathname: '/login', state: locationState }] : ['/login'];
@@ -86,9 +87,9 @@ describe('Login', () => {
     const button = await screen.findByRole('button', { name: /se connecter avec spotify/i });
     expect(button).not.toBeDisabled();
 
-    const originalLocation = window.location.href;
+    startOAuth.mockResolvedValue({ state: 'test-state', challenge: 'test-challenge' });
     await user.click(button);
-    expect(typeof sessionStorage.getItem('oauth_state')).toBe('string');
+    expect(sessionStorage.getItem('oauth_state')).toBe('test-state');
   });
 
   it('"Commencer sans compte" enables guest mode and goes to /calendar', async () => {

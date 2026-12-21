@@ -1,4 +1,4 @@
-const axios = require('axios');
+const axios = require('../utils/spotifyHttp');
 
 const SPOTIFY_API = 'https://api.spotify.com/v1';
 const SPOTIFY_TOKEN_URL = 'https://accounts.spotify.com/api/token';
@@ -126,7 +126,8 @@ async function spotifyGet(path, params) {
     try {
       token = await getToken(false);
     } catch (err) {
-      console.error('Erreur token client credentials:', err.response?.status || err.code || err.message);
+      if (err.status === 503) throw new CatalogError(503, COOLDOWN_MESSAGE);
+      console.error('Erreur token client credentials:', err.response?.status || 502);
       throw new CatalogError(502, 'Service Spotify indisponible');
     }
     let res;
@@ -138,7 +139,8 @@ async function spotifyGet(path, params) {
         timeout: REQUEST_TIMEOUT,
       });
     } catch (err) {
-      console.error('Erreur réseau Spotify:', err.code || err.message);
+      if (err.status === 503) throw new CatalogError(503, COOLDOWN_MESSAGE);
+      console.error('Erreur réseau Spotify:', err.response?.status || 502);
       throw new CatalogError(502, 'Service Spotify indisponible');
     }
     if (res.status >= 200 && res.status < 300) return res.data;

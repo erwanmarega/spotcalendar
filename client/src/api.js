@@ -11,13 +11,22 @@ export const checkTokens = async () => {
   return response.json();
 };
 
-export const getToken = async (code) => {
+export const startOAuth = async () => {
+  const response = await fetch(`${API_BASE_URL}/api/oauth/start`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (!response.ok) throw new Error('OAuth unavailable');
+  return response.json();
+};
+
+export const getToken = async (code, state) => {
   const response = await fetch(`${API_BASE_URL}/api/token`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ code }),
+    body: JSON.stringify({ code, state }),
     credentials: 'include',
   });
   if (!response.ok) {
