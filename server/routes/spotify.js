@@ -1,5 +1,5 @@
 const express = require('express');
-const axios = require('axios');
+const axios = require('../utils/spotifyHttp');
 const { getMissedReleases, getSmartReleases, fetchDemoArtistImages } = require('../services/spotifyService');
 
 const router = express.Router();
@@ -19,8 +19,8 @@ router.get('/demo-data', async (req, res) => {
     demoCacheTime = Date.now();
     res.json(demoCache);
   } catch (error) {
-    console.error('Erreur demo-data :', error.message);
-    res.status(500).json({ error: 'Impossible de récupérer les données démo' });
+    console.error('Erreur demo-data :', error.response?.status || 500);
+    res.status(error.status === 503 ? 503 : 500).json({ error: 'Impossible de récupérer les données démo' });
   }
 });
 
@@ -59,8 +59,8 @@ router.get('/spotify/:path(*)', async (req, res) => {
     });
     res.json(response.data);
   } catch (error) {
-    console.error('Erreur lors de la requête Spotify :', error.response?.data);
-    res.status(error.response?.status || 500).json({ error: 'Échec de la requête Spotify' });
+    console.error('Erreur lors de la requête Spotify :', error.response?.status);
+    res.status(error.status === 503 ? 503 : error.response?.status || 500).json({ error: 'Échec de la requête Spotify' });
   }
 });
 
@@ -74,7 +74,7 @@ router.get('/missed-releases', async (req, res) => {
     const releases = await getMissedReleases(accessToken);
     res.json(releases);
   } catch (error) {
-    console.error('Erreur missed-releases :', error.message);
+    console.error('Erreur missed-releases :', error.response?.status || 500);
     if (error.status === 503) {
       return res.status(503).json({ error: error.message });
     }
@@ -92,7 +92,7 @@ router.get('/smart-releases', async (req, res) => {
     const releases = await getSmartReleases(accessToken);
     res.json(releases);
   } catch (error) {
-    console.error('Erreur smart-releases :', error.message);
+    console.error('Erreur smart-releases :', error.response?.status || 500);
     if (error.status === 503) {
       return res.status(503).json({ error: error.message });
     }

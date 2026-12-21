@@ -1,12 +1,24 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, afterAll } from 'vitest';
 import request from 'supertest';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 
-vi.mock('axios');
-vi.mock('../../db', () => ({
-  default: { prepare: vi.fn(() => ({ run: vi.fn() })) },
-}));
+import { createRequire } from 'node:module';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const require = createRequire(import.meta.url);
+const dataDir = mkdtempSync(join(tmpdir(), 'auth-test-'));
+process.env.DATA_DIR = dataDir;
+process.env.ENCRYPTION_SECRET = randomBytes(32).toString('hex');
+const db = require('../../db');
+const axios = require('axios');
+afterAll(() => {
+  db.close();
+  rmSync(dataDir, { recursive: true, force: true });
+});
 
 process.env.SPOTIFY_CLIENT_ID = 'test-client-id';
 process.env.SPOTIFY_CLIENT_SECRET = 'test-client-secret';
@@ -82,4 +94,30 @@ describe('POST /api/refresh-token', () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toBeDefined();
   });
+});
+
+it('binds a single-use PKCE exchange to the browser and skips persistence without opt-in', async () => {
+  const app = createApp();
+  const start = await request(app).post('/api/oauth/start').expect(200);
+  const cookie = start.headers['set-cookie'][0].split(';')[0];
+  const body = { code: 'test', state: start.body.state };
+  const adapter = axios.defaults.adapter;
+  let verifier;
+  axios.defaults.adapter = async (config) => {
+    if (config.method === 'post') {
+      verifier = new URLSearchParams(config.data).get('code_verifier');
+      return { status: 200, data: { access_token: 'a', refresh_token: 'r', expires_in: 3600 } };
+    }
+    return { status: 200, data: { id: 'test', email: 'test@example.org' } };
+  };
+  try {
+    await request(app).post('/api/token').send(body).expect(400);
+    await request(app).post('/api/token').set('Cookie', cookie).send({ ...body, state: 'wrong' }).expect(400);
+    await request(app).post('/api/token').set('Cookie', cookie).send(body).expect(200);
+    expect(createHash('sha256').update(verifier).digest('base64url')).toBe(start.body.challenge);
+    expect(db.prepare('SELECT refresh_token FROM users WHERE user_id = ?').get('test').refresh_token).toBe('');
+    await request(app).post('/api/token').set('Cookie', cookie).send(body).expect(400);
+  } finally {
+    axios.defaults.adapter = adapter;
+  }
 });

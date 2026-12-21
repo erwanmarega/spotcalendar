@@ -9,8 +9,27 @@ const { ipKeyGenerator } = require('express-rate-limit');
 const path = require('path');
 require('dotenv').config({ path: `.env.${process.env.NODE_ENV || 'development'}` });
 
-require('./jobs/weeklyEmail');
-require('./jobs/guestWeeklyEmail');
+if (!process.env.REDIRECT_URI) {
+  throw new Error('REDIRECT_URI is not defined in .env file');
+}
+
+if (process.env.NODE_ENV === 'production') {
+  const missing = ['SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET', 'SERVER_URL', 'ENCRYPTION_SECRET']
+    .filter((name) => !process.env[name]);
+  if (missing.length > 0) {
+    throw new Error(`Missing required environment variables: ${missing.join(', ')}`);
+  }
+}
+if (process.env.ENCRYPTION_SECRET && !/^[0-9a-f]{64}$/i.test(process.env.ENCRYPTION_SECRET)) {
+  throw new Error('ENCRYPTION_SECRET must be a 64-char hex string (32 bytes)');
+}
+if (!process.env.UNSUBSCRIBE_SECRET || process.env.UNSUBSCRIBE_SECRET.trim().length < 32) {
+  if (process.env.NODE_ENV === 'production') throw new Error('UNSUBSCRIBE_SECRET must be at least 32 characters');
+  console.warn('UNSUBSCRIBE_SECRET is missing or shorter than 32 characters');
+}
+if (!process.env.RESEND_API_KEY) {
+  console.warn('RESEND_API_KEY is not defined: emails are disabled');
+}
 
 const authRoutes = require('./routes/auth');
 const spotifyRoutes = require('./routes/spotify');
@@ -148,7 +167,7 @@ app.use('/api/public/releases', publicReleasesLimiter);
 app.use('/api/public/artists', publicArtistsLimiter);
 app.use('/api/public/search', publicSearchLimiter);
 app.use('/api/public/import', publicImportLimiter);
-app.use(['/api/token', '/api/refresh-token'], authLimiter);
+app.use(['/api/oauth/start', '/api/token', '/api/refresh-token'], authLimiter);
 app.use('/api/test-email', emailLimiter);
 app.use('/api/unsubscribe', unsubscribeLimiter);
 app.post('/api/guest-subscription', guestCreateLimiter);
@@ -164,27 +183,6 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(['/api/missed-releases', '/api/smart-releases'], heavyReleasesLimiter);
 
-if (!process.env.REDIRECT_URI) {
-  throw new Error('REDIRECT_URI is not defined in .env file');
-}
-
-if (process.env.NODE_ENV === 'production') {
-  const missing = ['SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET', 'SERVER_URL', 'ENCRYPTION_SECRET']
-    .filter((name) => !process.env[name]);
-  if (missing.length > 0) {
-    throw new Error(`Missing required environment variables: ${missing.join(', ')}`);
-  }
-}
-if (process.env.ENCRYPTION_SECRET && !/^[0-9a-f]{64}$/i.test(process.env.ENCRYPTION_SECRET)) {
-  throw new Error('ENCRYPTION_SECRET must be a 64-char hex string (32 bytes)');
-}
-if (!process.env.UNSUBSCRIBE_SECRET || process.env.UNSUBSCRIBE_SECRET.length < 32) {
-  console.warn('UNSUBSCRIBE_SECRET is missing or shorter than 32 characters');
-}
-if (!process.env.RESEND_API_KEY) {
-  console.warn('RESEND_API_KEY is not defined: emails are disabled');
-}
-
 app.use('/api', authRoutes);
 app.use('/api', spotifyRoutes);
 app.use('/api', emailRoutes);
@@ -197,17 +195,21 @@ app.get('*', (req, res) => {
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  console.error('Erreur serveur :', err.message);
   let status = err.status || err.statusCode || 500;
   if (err.type === 'entity.parse.failed') status = 400;
   else if (err.message && err.message.startsWith('Origine non autorisée par CORS')) status = 403;
   if (status < 400 || status > 599) status = 500;
+  if (status >= 500) console.error('Server request failed', status);
   res.status(status).json({ error: 'Erreur serveur' });
 });
 
-const port = process.env.PORT || 3000;
-app.listen(port, () => {
-  console.log(`Serveur démarré sur le port ${port}`);
-});
+if (require.main === module) {
+  require('./jobs/weeklyEmail');
+  require('./jobs/guestWeeklyEmail');
+  const port = process.env.PORT || 3000;
+  app.listen(port, () => {
+    console.log(`Serveur démarré sur le port ${port}`);
+  });
+}
 
 module.exports = app;

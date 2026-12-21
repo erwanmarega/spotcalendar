@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { getToken } from "../api"; 
 
@@ -6,16 +6,6 @@ const Callback = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const hasRun = useRef(false);
-
-  const echangerCodeContreToken = async (code) => {
-    try {
-      await getToken(code);
-      navigate("/calendar");
-    } catch (e) {
-      console.error("Erreur lors de l'échange du code :", e);
-      navigate("/login");
-    }
-  };
 
   useEffect(() => {
     if (hasRun.current) return;
@@ -34,7 +24,9 @@ const Callback = () => {
     }
 
     if (code) {
-      echangerCodeContreToken(code);
+      getToken(code, returnedState)
+        .then(() => navigate("/calendar", { replace: true }))
+        .catch(() => navigate("/login", { replace: true }));
     } else {
       console.error("Aucun code d'autorisation trouvé dans l'URL");
       navigate("/login");

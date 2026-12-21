@@ -39,7 +39,6 @@ function installAdapter() {
 const ok = (data, headers = {}) => ({ status: 200, data, headers });
 const st = (status, data = {}, headers = {}) => ({ status, data, headers });
 
-const id = (n) => String(n).padStart(22, 'a').slice(-22).replace(/[^A-Za-z0-9]/g, 'a');
 const ID1 = 'A'.repeat(22);
 const ID2 = 'B'.repeat(22);
 const spotifyCalls = () => calls.filter((c) => c.url.includes('api.spotify.com'));

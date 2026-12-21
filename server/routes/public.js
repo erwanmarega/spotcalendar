@@ -7,7 +7,7 @@ function handleError(res, err) {
   if (err instanceof catalog.CatalogError) {
     return res.status(err.status).json({ error: err.message });
   }
-  console.error('Erreur catalogue public:', err.message);
+  console.error('Erreur catalogue public:', err.response?.status || 502);
   return res.status(502).json({ error: 'Service indisponible, réessaie plus tard' });
 }
 

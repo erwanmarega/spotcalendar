@@ -72,6 +72,7 @@ async function subscribe(...args) {
 }
 
 beforeEach(() => {
+  db.prepare('DELETE FROM guest_confirmation_attempts').run();
   db.prepare('DELETE FROM guest_subscriptions').run();
   sent.length = 0;
   failSend = false;
@@ -171,6 +172,42 @@ describe('POST /api/guest-subscription', () => {
     expect(Object.keys(bodies[3]).sort()).toEqual(['id', 'secret', 'status']);
     expect(rows().map((r) => r.id)).not.toContain(bodies[3].id);
     expect(rows()[0].email_key).toBe('johndoe@gmail.com');
+  });
+
+  it('keeps attempts after cancellation and expires them after a day', async () => {
+    for (let i = 0; i < 3; i++) {
+      const { id, secret } = (await subscribe()).body;
+      await request(app).delete('/api/guest-subscription').set(auth(id, secret)).expect(204);
+    }
+    await subscribe();
+    expect(sent).toHaveLength(3);
+    expect(rows()).toHaveLength(0);
+    db.prepare('UPDATE guest_confirmation_attempts SET created_at = ?')
+      .run(new Date(Date.now() - 25 * 3600000).toISOString());
+    await subscribe();
+    expect(sent).toHaveLength(4);
+  });
+
+  it('keeps the global quota after confirmation removes duplicates', async () => {
+    vi.stubEnv('GUEST_CONFIRM_DAILY_MAX', '2');
+    try {
+      await subscribe();
+      await subscribe();
+      await request(app).post('/api/guest-subscription/confirm/' + tokenFromLastMail()).expect(200);
+      await subscribe('other@x.co');
+      expect(sent).toHaveLength(2);
+      expect(rows()).toHaveLength(1);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('keeps distinct mailboxes sharing a quota key', async () => {
+    for (const address of ['one@example.org', 'one+tag@example.org']) {
+      await subscribe(address);
+      await request(app).post('/api/guest-subscription/confirm/' + tokenFromLastMail()).expect(200);
+    }
+    expect(rows().filter((row) => row.status === 'active')).toHaveLength(2);
   });
 
   it('enforces the global daily budget', async () => {
